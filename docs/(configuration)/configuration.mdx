@@ -140,6 +140,10 @@ If you run more than one app server, use a shared store (`redis`, `database` or 
 
 The **Create reservation** page also uses a lock when your store supports one, so a double-clicked submit can't book twice.
 
+#### Laravel 13 session and cache defaults
+
+From v6.6.1, Resrv works with Laravel 13's default `config/session.php` (`'serialization' => 'json'`) and `config/cache.php` (`'serializable_classes' => false`) settings, as well as the older `'php'` and `true` settings. Older v6 releases (v6.0.0–v6.6.0) need both overridden — see [Laravel 13: session and cache defaults](/upgrading#laravel-13-session-and-cache-defaults).
+
 ### Emails
 
 This tab sets the recipients, sender, subject and template for each email event, with optional overrides per checkout form. It also turns on abandoned reservation emails. See [Emails](/emails) for the details.

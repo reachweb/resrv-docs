@@ -12,6 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
+9. [Upgrading to v6.6.1](#upgrading-to-v6-6-1): Laravel 13 default session and cache support, and a check for custom session reads.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -46,21 +47,25 @@ Upgrade your project to Statamic 6 and Laravel 12 or 13 *before* you upgrade Res
 composer update reachweb/statamic-resrv
 ```
 
-#### Laravel 13: keep `php` session serialization
+#### Laravel 13: session and cache defaults [#laravel-13-session-and-cache-defaults]
 
-Laravel 13 changed the default session serialization in `config/session.php` from `php` to `json`. Resrv's availability search keeps its `AvailabilityData` form object in the session with Livewire's `#[Session('resrv-search')]` attribute, and JSON turns that object into a plain array. The next request then throws:
+From **v6.6.1**, Resrv works with Laravel 13's default session and cache settings (`'serialization' => 'json'` in `config/session.php` and `'serializable_classes' => false` in `config/cache.php`). You don't need to change either file on a new install, and sites that overrode them earlier can switch back to the defaults or keep the old values.
 
-```
-Cannot assign array to property ... of type AvailabilityData
-```
+If you're still on **v6.0.0–v6.6.0** on Laravel 13, both defaults break Resrv:
 
-Set it back to `php` in `config/session.php`:
+- **Session (`config/session.php`):** Livewire's `#[Session]` attribute stored the `AvailabilityData`, `EnabledExtras` and `EnabledOptions` form objects in the session, and `json` serialization turned them into plain arrays, throwing `Cannot assign array to property ... of type AvailabilityData` on the next request. Set:
 
 ```php
 'serialization' => 'php',
 ```
 
-The Resrv starter kit already ships with this setting. It works around a Livewire limitation, so keep it until Livewire fixes it.
+- **Cache (`config/cache.php`):** persisted Livewire computed properties cached Eloquent models and collections, which came back as `__PHP_Incomplete_Class` with `serializable_classes` disabled and returned 500 on Livewire requests (dates, guests, extra toggles and checkout). Set:
+
+```php
+'serializable_classes' => true,
+```
+
+Update to v6.6.1 or later to remove both workarounds.
 
 ### 2. Run the migrations [#_2-run-the-migrations]
 
@@ -742,3 +747,32 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 - [ ] If you offer an offline method: a test booking turns **Awaiting payment**, the customer gets the payment request, your admins get "awaiting payment", and **Mark as paid** confirms it.
 - [ ] A search of your code for `payment_unresolved`, `supportsAutomaticRefund`, `confirmedWithoutGatewayCharge`, `getPriceForDates` and `valuesPriceForDates` finds nothing.
 - [ ] Your published email templates, checkout views and language files include the v6.6.0 changes.
+
+## Upgrading to v6.6.1 [#upgrading-to-v6-6-1]
+
+v6.6.1 makes Resrv work with Laravel 13's default `session.serialization = 'json'` and `cache.serializable_classes = false` settings. It has no migrations.
+
+```bash
+composer update reachweb/statamic-resrv
+```
+
+### 1. Remove Laravel 13 session and cache workarounds (optional) [#_1-remove-laravel-13-workarounds-v6-6-1]
+
+If you set `'serialization' => 'php'` in `config/session.php` or `'serializable_classes' => true` in `config/cache.php` for Resrv on Laravel 13, you can switch back to Laravel 13's defaults (`'json'` and `false`). Keeping the older settings also continues to work.
+
+### 2. Check custom code that reads Resrv's session keys [#_2-check-custom-code-reading-session-keys-v6-6-1]
+
+Resrv now stores plain arrays instead of Livewire form objects under `resrv-search`, `resrv-extras` and `resrv-options`, keeping the same key names and shapes:
+
+- `session('resrv-search')`: `['dates' => [...], 'quantity' => 1, 'rate' => null, 'customer' => [...]]`
+- `session('resrv-extras')`: `['extras' => [...]]`
+- `session('resrv-options')`: `['options' => [...]]`
+
+Read them with array access (`session('resrv-search')['customer']`), `data_get()` or Antlers (`{ session:resrv-search }`). If your custom PHP or a component subclass reads properties or methods directly on the raw session value (such as `session('resrv-search')->dates`, `session('resrv-search')->hasDates()` or `session('resrv-extras')->extras`), switch to array access or `data_get()`.
+
+Components that subclass Resrv's Livewire components keep working without changes as long as they don't redeclare `$data`, `$enabledExtras` or `$enabledOptions` without the `#[SessionForm]` attribute.
+
+### Checklist [#checklist-v6-6-1]
+
+- [ ] A search of your custom code for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
+- [ ] If you switched back to Laravel 13's defaults (`'serialization' => 'json'` and `'serializable_classes' => false`), a test booking with extras or options reaches checkout.
