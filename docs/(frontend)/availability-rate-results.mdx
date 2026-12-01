@@ -21,6 +21,14 @@ Put it on the page with an [`availability-search`](/availability-search-componen
 
 The rate's [restrictions](/rates#restrictions) apply as usual. Set the rate's **Date range** to the season the cruise runs.
 
+To show on the calendar which days any entry can take the rate, and from what price, pass the same `rate` and `entries` to the search:
+
+```antlers
+{{ livewire:availability-search showAvailabilityOnCalendar="true" rate="full-day" :entries="boats" }}
+```
+
+See [One rate across several entries](/availability-search-single#one-rate-across-several-entries).
+
 ## What each entry shows
 
 | Status | When | Shows |
@@ -77,7 +85,7 @@ Like `availability-results`, it runs the `init`, `availability-search-updated` a
 
 ## Translations
 
-The statuses and buttons use these `frontend.php` keys: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. See [Languages](/languages).
+The statuses and buttons use these `frontend.php` keys: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. The search calendar labels booked days with `dateBooked`. See [Languages](/languages).
 
 ## Customizing
 

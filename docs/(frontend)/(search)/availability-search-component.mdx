@@ -49,8 +49,10 @@ A search without `enableQuantity` sets the saved quantity back to 1 when the pag
 | `anyRate` | `false` | For [multiple entries](/availability-search-multiple): with no rate selected, searches every rate and shows the cheapest. It also allows searching without dates. Pass `:any-rate="true"`. |
 | `enableQuantity` | `false` | Adds a quantity picker, so visitors can book more than one at once. Without it, the search [sets the quantity back to 1](#the-quantity-on-other-pages). Turn it on for any search whose view sets `data.quantity` itself, like the [Guests component](/guests#binding-to-the-quantity). |
 | `overrideRates` | `[]` | Your own `rate_id => label` map for the rate selector. |
-| `showAvailabilityOnCalendar` | `false` | Shows availability and prices on the calendar. Only for a [single entry](/availability-search-single#display-availability-in-the-calendar), and needs `entry`. |
+| `showAvailabilityOnCalendar` | `false` | Shows availability and prices on the calendar. Needs `entry` for a [single entry](/availability-search-single#display-availability-in-the-calendar), or `rate` and `entries` for [one rate across several entries](/availability-search-single#one-rate-across-several-entries). |
 | `entry` | | An entry ID, to load that entry's rates. |
+| `entries` | | With `rate` and `showAvailabilityOnCalendar`, the entries the calendar shows the rate across: an Entries field, or entry IDs as an array or a comma-separated list. Added in v6.7.0. |
+| `rate` | | With `entries`, the rate the calendar shows: its ID, or its slug in the entries' collection. Added in v6.7.0. |
 | `ratesBlueprint` | | A `collection.blueprint`, mainly for Livewire Filters. |
 | `view` | `availability-search` | A custom view in `resources/views/vendor/statamic-resrv/livewire`, for example a different search form on your home page. |
 

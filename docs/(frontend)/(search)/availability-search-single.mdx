@@ -47,6 +47,25 @@ Resrv takes care of the rest for you:
 With [rates](/rates) enabled, the calendar shows availability only after the user picks a rate, because pricing and availability depend on the rate.
 :::
 
+### One rate across several entries [#one-rate-across-several-entries]
+
+On a page about a rate rather than an entry, such as a cruise sailed by several boats, pass the rate and the entries instead of `entry`. Added in v6.7.0.
+
+```antlers
+{{ livewire:availability-search showAvailabilityOnCalendar="true" rate="full-day" :entries="boats" }}
+{{ livewire:availability-rate-results rate="full-day" :entries="boats" }}
+```
+
+`rate` takes the rate's ID or its slug, and `entries` takes an Entries field, or entry IDs as an array or a comma-separated list. The calendar then shows:
+
+| Day | Shows |
+| --- | --- |
+| Any entry can take the rate | The lowest price among the entries that can. |
+| Every entry that has a price is taken, or the rate's **Max available** is reached | **Booked**, greyed out. |
+| No entry offers the rate: no price, outside the rate's date range or booking lead time, or the rate doesn't apply to it | Greyed out and struck through, like any unavailable day. |
+
+Only the entries in `entries` that the rate applies to count. For a rate that [takes stock from several base rates](/rates#several-base-rates-time-blocks), an entry can take the rate only on days every block has stock. Pair it with the [`availability-rate-results`](/availability-rate-results) component, which lists the entries for the date the visitor picks.
+
 ## Error handling
 
 The component will display relevant information or error messages if the user fails to set all the required search fields (in this example, date & rate) or if there is no availability.

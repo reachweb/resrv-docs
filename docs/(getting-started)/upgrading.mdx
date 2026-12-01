@@ -787,7 +787,9 @@ Only the search bars (`availability-search` and `availability-control`) save the
 
 ### 4. Merge your translations [#_4-merge-your-translations-v6-7-0]
 
-The language file (`--tag=resrv-language`) has seven new keys in `frontend.php` for the [`availability-rate-results`](/availability-rate-results#translations) component: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. If you use the component, add them to every locale you've published. Missing keys fall back to English.
+The language file (`--tag=resrv-language`) has eight new keys in `frontend.php`. Seven are for the [`availability-rate-results`](/availability-rate-results#translations) component: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. `dateBooked` labels booked days on the [calendar of one rate across several entries](/availability-search-single#one-rate-across-several-entries). If you use either, add them to every locale you've published. Missing keys fall back to English.
+
+If you published the views and use the calendar of one rate across several entries, copy the `buildDateMetadata()` function and the `.rc-day--booked` style from the package's `livewire/components/availability-dates.blade.php` into yours. Without them, booked days look like days the rate isn't offered on.
 
 ### What changes for existing sites
 
