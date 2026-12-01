@@ -746,7 +746,7 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 
 ## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
 
-v6.7.0 works with Laravel 13's default session and cache settings, lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks) and gives rates [a title and description per site](/rates#titles-and-descriptions-per-site). It has two migrations, which only add a table and two columns, so nothing in them is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
+v6.7.0 works with Laravel 13's default session and cache settings, lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks), gives rates [a title and description per site](/rates#titles-and-descriptions-per-site) and [links rates to entries](/rates#link-a-rate-to-an-entry). It has three migrations, which only add a table and three columns, so nothing in them is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
 
 ### 1. Update the package and run the migrations [#_1-update-the-package-and-run-the-migration-v6-7-0]
 
@@ -758,6 +758,8 @@ php artisan migrate
 The first migration adds the `resrv_rate_base_rates` table, which holds the extra base rates a shared rate takes stock from. Existing rates keep their single base rate and behave as before.
 
 The second adds a nullable `translations` column to `resrv_rates`, for each site's title and description, and a nullable `site` column to `resrv_reservations`, for the site a reservation was booked on. Existing rates and reservations show the default site's title, as before.
+
+The third adds a nullable `linked_entry_id` column to `resrv_rates`, for the [entry a rate is linked to](/rates#link-a-rate-to-an-entry). Existing rates have none.
 
 ### 2. Optional: use Laravel 13's defaults again [#_2-optional-use-laravel-13-s-defaults-again-v6-7-0]
 
@@ -808,10 +810,11 @@ If you published the frontend views, `checkout-reservation-details`, `reservatio
 - The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.
 - Results, lists and collections no longer save the search. A rate a results page picks or corrects for its entry doesn't carry over to the next page, which starts from the visitor's own search.
 - Extras and options picked for one entry no longer show up on another entry's page, and they're cleared once the visitor completes a booking.
+- Each rate in the search results and in `live_availability` has a new `linked_entry_id` key, which stays `null` until you link the rate to an entry.
 
 ### Checklist [#checklist-v6-7-0]
 
-- [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table` and `2026_12_01_000001_add_translations_to_resrv_rates_and_site_to_resrv_reservations` as ran.
+- [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table`, `2026_12_01_000001_add_translations_to_resrv_rates_and_site_to_resrv_reservations` and `2026_12_01_000002_add_linked_entry_id_to_resrv_rates_table` as ran.
 
 - [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
 - [ ] A search of your code for `AddonBlocker::` finds no `match` without the `ExtraHiddenForRate` case or a `default` arm.

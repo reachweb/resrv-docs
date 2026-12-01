@@ -77,7 +77,7 @@ php artisan vendor:publish --tag=resrv-checkout-views
 
 Then edit `resources/views/vendor/statamic-resrv/livewire/availability-collection.blade.php`, or set your own with `view="my-view"`. The view gets:
 
-- `$this->rows`: one row per entry, with its `id`, `entry`, `available`, its `from` rate, and every available rate in `rates`. Each rate has `price`, `original_price`, `payment`, `rate_id`, `rateLabel` and `cancellation_policy`.
+- `$this->rows`: one row per entry, with its `id`, `entry`, `available`, its `from` rate, and every available rate in `rates`. Each rate has `price`, `original_price`, `payment`, `rate_id`, `rateLabel`, `cancellation_policy` and `linked_entry_id`.
 - `$this->resolvedEntries`: the entries. Call `->links()` on it to show the page links when you paginate.
 - `$data`: the visitor's search, like `$data->dates` and `$data->quantity`.
 
@@ -138,6 +138,7 @@ With both the Collection Tag and Livewire Filters, each available entry gets a `
 | `payment` | What the visitor pays now. |
 | `rate_id` and `rateLabel` | The [rate](/rates) and its label, with rates. |
 | `cancellation_policy` | The rate's cancellation terms. |
+| `linked_entry_id` | The id of the [entry the rate is linked to](/rates#link-a-rate-to-an-entry), on the visitor's site, or `null`. |
 
 ```antlers
 {{ rooms }}
