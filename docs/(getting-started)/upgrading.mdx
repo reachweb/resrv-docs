@@ -12,7 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
-9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): Laravel 13's default session and cache settings, and the session values your own code reads.
+9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): one migration, Laravel 13's default session and cache settings, and the session values your own code reads.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -746,13 +746,16 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 
 ## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
 
-v6.7.0 works with Laravel 13's default session and cache settings. Nothing in it is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
+v6.7.0 works with Laravel 13's default session and cache settings and lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks). It has one migration, which only adds a table, so nothing in it is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
 
-### 1. Update the package [#_1-update-the-package-v6-7-0]
+### 1. Update the package and run the migration [#_1-update-the-package-and-run-the-migration-v6-7-0]
 
 ```bash
 composer update reachweb/statamic-resrv
+php artisan migrate
 ```
+
+The migration adds the `resrv_rate_base_rates` table, which holds the extra base rates a shared rate takes stock from. Existing rates keep their single base rate and behave as before.
 
 ### 2. Optional: use Laravel 13's defaults again [#_2-optional-use-laravel-13-s-defaults-again-v6-7-0]
 
@@ -789,6 +792,8 @@ Only the search bars (`availability-search` and `availability-control`) save the
 - Extras and options picked for one entry no longer show up on another entry's page, and they're cleared once the visitor completes a booking.
 
 ### Checklist [#checklist-v6-7-0]
+
+- [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table` as ran.
 
 - [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
 - [ ] A search of your code and templates for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
