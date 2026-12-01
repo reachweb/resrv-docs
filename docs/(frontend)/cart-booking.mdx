@@ -82,13 +82,14 @@ This feature adds a `price` column to the `resrv_child_reservations` table. It r
 
 ## How the cart is scoped to one entry
 
-The cart is stored in the session and belongs to one Entry. It uses three session keys:
+The cart is stored in the session and belongs to one Entry. It uses these session keys:
 
-- `resrv-search`: the shared search (dates, quantity, rate).
+- `resrv-search`: the shared search (dates, quantity, rate). The search bar saves it, and the cart only reads it.
 - `resrv-multi-selections`: the cart.
-- `resrv-multi-cart-entry`: the Entry that owns the cart.
+- `resrv-multi-cart-entry`: the Entry that owns the cart. The component saves the cart and its owner together, as soon as the visitor changes the cart.
+- `resrv-extras` and `resrv-options`: the extras and options picked in the cart panel, with the Entry they were picked for.
 
-If a visitor opens a different Entry's page, the component starts an empty cart. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation.
+If a visitor opens a different Entry's page, the component starts an empty cart without extras or options. Removing the last line or clearing the cart also clears the extras and options. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation.
 
 ## Customizing
 

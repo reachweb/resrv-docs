@@ -23,7 +23,7 @@ The `availability-search` component is the search form visitors use to pick thei
 {{ livewire:availability-search calendar="range" }}
 ```
 
-Resrv saves each search in the visitor's session, so it carries over to other pages. A saved rate that doesn't apply to the current entry is dropped, and when there's only one rate, it's selected for the visitor.
+Resrv saves each search in the visitor's session, so it carries over to other pages. A saved rate that doesn't apply to the current entry is dropped, and when there's only one rate, it's selected for the visitor. Only the search saves the visitor's choices: results, lists and collections make these changes for their own page and leave the saved search as the visitor set it.
 
 <Frame caption="The availability search, with availability-results below it.">
   ![The availability search, with availability-results below it.](/img/resrv-availability-search.webp)

@@ -124,7 +124,7 @@ A few things to keep in mind:
 - Add-on prices are stored on the reservation when it's booked, so changing the field only affects new bookings.
 
 :::tip[ADD-ONS SHOWN NEXT TO THE RESULTS]
-When Extras or Options are shown next to the availability results and the search has no rate (rates disabled, the default), they're priced against the rate the results will book. The results component passes it to them as `effectiveRateId` and with the `availability-results-updated` event, so selections are re-priced when the search or rate changes.
+When Extras or Options are shown next to the availability results and the search has no rate (rates disabled, the default), they're priced against the rate the results will book. The results component passes it to them as `effectiveRateId` and with the `availability-results-updated` event, together with the search it used, so selections are re-priced when the search or rate changes.
 
 If you've customised `availability-results.blade.php`, pass `:effectiveRateId="$this->effectiveRateId()"` to `<livewire:extras>` and `<livewire:options>` so the first render is right. Without it, the prices correct themselves right after the page loads.
 

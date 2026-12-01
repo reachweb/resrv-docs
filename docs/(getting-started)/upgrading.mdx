@@ -12,7 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
-9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): Laravel 13 default session and cache support, and a check for custom session reads.
+9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): Laravel 13 default session and cache support, one owner for each session key, and checks for custom session code and component subclasses.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -750,7 +750,7 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 
 ## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
 
-v6.7.0 makes Resrv work with Laravel 13's default `session.serialization = 'json'` and `cache.serializable_classes = false` settings. It has no migrations.
+v6.7.0 makes Resrv work with Laravel 13's default `session.serialization = 'json'` and `cache.serializable_classes = false` settings. It also gives each part of a visitor's booking in the session one owner: search bars save the search, the Extras and Options components save the add-ons picked for one entry, and the cart component saves the cart. It has no migrations. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
 
 ```bash
 composer update reachweb/statamic-resrv
@@ -762,17 +762,55 @@ If you set `'serialization' => 'php'` in `config/session.php` or `'serializable_
 
 ### 2. Check custom code that reads Resrv's session keys [#_2-check-custom-code-reading-session-keys-v6-7-0]
 
-Resrv now stores plain arrays instead of Livewire form objects under `resrv-search`, `resrv-extras` and `resrv-options`, keeping the same key names and shapes:
+Resrv now stores plain arrays instead of Livewire form objects under `resrv-search`, `resrv-extras` and `resrv-options`. The key names stay the same, and the add-on keys also record the entry the add-ons were picked for, by its id on the default site:
 
 - `session('resrv-search')`: `['dates' => [...], 'quantity' => 1, 'rate' => null, 'customer' => [...]]`
-- `session('resrv-extras')`: `['extras' => [...]]`
-- `session('resrv-options')`: `['options' => [...]]`
+- `session('resrv-extras')`: `['entry' => '<entry id>', 'extras' => [...]]`
+- `session('resrv-options')`: `['entry' => '<entry id>', 'options' => [...]]`
 
 Read them with array access (`session('resrv-search')['customer']`), `data_get()` or Antlers (`{ session:resrv-search }`). If your custom PHP or a component subclass reads properties or methods directly on the raw session value (such as `session('resrv-search')->dates`, `session('resrv-search')->hasDates()` or `session('resrv-extras')->extras`), switch to array access or `data_get()`.
 
-Components that subclass Resrv's Livewire components keep working without changes as long as they don't redeclare `$data`, `$enabledExtras` or `$enabledOptions` without the `#[SessionForm]` attribute.
+Add-ons in the session may belong to another entry than the one your code handles, so check `entry` before you use them. Add-ons saved before the upgrade have no `entry` and count for any entry. In PHP, `Reach\StatamicResrv\Support\BookingSession` does these checks for you, and reads the form objects older versions saved too:
+
+```php
+use Reach\StatamicResrv\Support\BookingSession;
+
+$session = app(BookingSession::class);
+
+$session->search();          // [] without a search
+$session->extras($entryId);  // by extra id; [] if picked for another entry
+$session->options($entryId); // by option id; [] if picked for another entry
+$session->cart($entryId);    // the cart's lines; [] if another entry owns it
+```
+
+### 3. Check pages that expect results to save the search [#_3-check-pages-that-expect-results-to-save-the-search-v6-7-0]
+
+Only the search components, `availability-search` and `availability-control`, save `resrv-search` now. `availability-results`, `availability-multi-results`, `availability-list` and `availability-collection` read it and adjust the rate for their own entry or listing, but they don't save their copy. The one exception is picking an entry in `availability-collection`: it saves the search with the chosen rate before it opens the entry's page.
+
+So a rate that a results page dropped, or selected because the entry has only one rate, no longer carries over to the next page. That page starts from the visitor's own search and adjusts it again. If one of your pages reads the rate from `{ session:resrv-search }` or `session('resrv-search')` after a results page, check that it still gets the rate you expect.
+
+### 4. Update component subclasses [#_4-update-component-subclasses-v6-7-0]
+
+Before, the availability, Extras and Options components each saved their copy of the search or the add-ons to the session with the `#[SessionForm]` attribute, on every request. Skip this step if you don't extend Resrv's Livewire components.
+
+- **Search components:** a subclass of `AvailabilitySearch` or `AvailabilityControl` that redeclares `$data` must keep `#[SessionForm('resrv-search')]` on it, or it stops saving the search.
+- **Everything else:** a subclass of `AvailabilityResults`, `AvailabilityMultiResults`, `AvailabilityList`, `AvailabilityCollection`, `Extras` or `Options` that redeclares `$data`, `$enabledExtras`, `$enabledOptions` or `$selections` with `#[SessionForm]` or `#[Session]` must drop the attribute. Left in place, it saves that component's copy over the owner's, which brings back stale add-on prices and selections lost on a page load.
+- **`Extras` and `Options`** save their selection in `dehydrate()`. A subclass that defines its own `dehydrate()` must call `parent::dehydrate()`.
+- **`Extras` and `Options`** no longer listen to `availability-search-updated`. They take the search from the `availability-results-updated` event `availability-results` sends, in `updateEffectiveRate($rateId, $search)`. Move code that reacted to a new search in `updateOnChange()` there; `updateOnChange()` now only handles `extras-coupon-changed`.
+- **Removed methods:** `AvailabilityResults::repriceEnabledAddons()`, since Checkout re-prices the add-ons against the reservation, and `AvailabilityMultiResults::markCartOwner()` and `forgetCartOwner()`. Use `BookingSession::putCart()` and `forgetCart()` to change the cart.
+
+### What changes for existing sites [#what-changes-v6-7-0]
+
+- Add-ons picked next to the results stay selected when the visitor reloads the page, and when a results page for the same entry shows no extras (dates without availability, the all-rates listing, or `showExtras` turned off). The checkout books them at the booked rate's prices.
+- Add-ons belong to the entry they were picked for. Another entry's results page, cart and checkout start without them.
+- A rate that a results page dropped or selected for the visitor no longer carries over to the next page.
+- Extras and options next to the results re-price once the results have loaded, one request later than before.
+- `availability-results-updated` from `availability-results` carries `search` next to `rateId` (see [Browser events](/events#browser-events)). Other components still send it without data.
 
 ### Checklist [#checklist-v6-7-0]
 
 - [ ] A search of your custom code for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
 - [ ] If you switched back to Laravel 13's defaults (`'serialization' => 'json'` and `'serializable_classes' => false`), a test booking with extras or options reaches checkout.
+- [ ] In your component subclasses, `#[SessionForm` appears only on `$data` in subclasses of `AvailabilitySearch` and `AvailabilityControl`, and `#[Session('resrv-` appears nowhere.
+- [ ] A test search, results and checkout path works: pick an extra next to the results, reload the page, and book. The extra is still selected, and the checkout lists it.
+- [ ] Pages that read `{ session:resrv-search }` after a results page show the rate you expect.
