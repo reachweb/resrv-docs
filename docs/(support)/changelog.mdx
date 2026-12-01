@@ -4,6 +4,17 @@ sidebar:
   label: Changelog
 ---
 
+## v6.7.0 [#v6-7-0]
+#### Not released yet
+
+This release works with Laravel 13's default session and cache settings. It has no breaking changes for sites that don't read Resrv's session values themselves. Read [Upgrading to v6.7.0](/upgrading#upgrading-to-v6-7-0) first.
+
+### Improvements
+- **Laravel 13's defaults:** Resrv no longer needs `'serialization' => 'php'` in `config/session.php` or `'serializable_classes' => true` in `config/cache.php`. The visitor's search, extras and options are kept in the session as plain arrays under the same keys, and the extras and options lists aren't cached between requests any more. Only the search bars save the search, and only the Extras and Options components save the add-ons, each for the entry they were picked for. Before, a `json` session lost the search on the next request with "Cannot assign array to property", and a hardened cache made the extras and options return a server error. See [Laravel 13: session and cache settings](/upgrading#laravel-13-session-and-cache-settings).
+
+### Breaking changes
+- **Session values are arrays:** `session('resrv-search')`, `session('resrv-extras')` and `session('resrv-options')` hold arrays instead of Livewire form objects, and the add-ons name the entry they belong to. Read them with `BookingSession`. See [Upgrading to v6.7.0](/upgrading#_3-check-code-that-reads-the-search-from-the-session-v6-7-0).
+
 ## v6.6.0 [#v6-6-0]
 #### Release date: 21st November 2026
 

@@ -12,6 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
+9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): Laravel 13's default session and cache settings, and the session values your own code reads.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -46,21 +47,21 @@ Upgrade your project to Statamic 6 and Laravel 12 or 13 *before* you upgrade Res
 composer update reachweb/statamic-resrv
 ```
 
-#### Laravel 13: keep `php` session serialization
+#### Laravel 13: session and cache settings [#laravel-13-session-and-cache-settings]
 
-Laravel 13 changed the default session serialization in `config/session.php` from `php` to `json`. Resrv's availability search keeps its `AvailabilityData` form object in the session with Livewire's `#[Session('resrv-search')]` attribute, and JSON turns that object into a plain array. The next request then throws:
+Laravel 13 changed two defaults: session serialization in `config/session.php` is now `json`, and the cache in `config/cache.php` only restores the classes listed in `serializable_classes` (the default is `false`). From [v6.7.0](#upgrading-to-v6-7-0), Resrv works with both defaults, so update to v6.7.0 or later and leave them as they are.
 
-```
-Cannot assign array to property ... of type AvailabilityData
-```
-
-Set it back to `php` in `config/session.php`:
+Earlier v6 releases keep the visitor's search, extras and options in the session as objects, and cache the extras and options lists. On those releases, set both settings back:
 
 ```php
+// config/session.php
 'serialization' => 'php',
+
+// config/cache.php
+'serializable_classes' => true,
 ```
 
-The Resrv starter kit already ships with this setting. It works around a Livewire limitation, so keep it until Livewire fixes it.
+Otherwise the search breaks on the next request with `Cannot assign array to property ... of type AvailabilityData`, and the extras and options next to the results or at checkout return a server error. The Resrv starter kit already ships with both settings.
 
 ### 2. Run the migrations [#_2-run-the-migrations]
 
@@ -742,3 +743,52 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 - [ ] If you offer an offline method: a test booking turns **Awaiting payment**, the customer gets the payment request, your admins get "awaiting payment", and **Mark as paid** confirms it.
 - [ ] A search of your code for `payment_unresolved`, `supportsAutomaticRefund`, `confirmedWithoutGatewayCharge`, `getPriceForDates` and `valuesPriceForDates` finds nothing.
 - [ ] Your published email templates, checkout views and language files include the v6.6.0 changes.
+
+## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
+
+v6.7.0 works with Laravel 13's default session and cache settings. Nothing in it is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
+
+### 1. Update the package [#_1-update-the-package-v6-7-0]
+
+```bash
+composer update reachweb/statamic-resrv
+```
+
+### 2. Optional: use Laravel 13's defaults again [#_2-optional-use-laravel-13-s-defaults-again-v6-7-0]
+
+If you set `'serialization' => 'php'` in `config/session.php` or `'serializable_classes' => true` in `config/cache.php` only for Resrv (see [Laravel 13: session and cache settings](#laravel-13-session-and-cache-settings)), you can remove them. Resrv works with either value. A search saved in a visitor's session before you switch to `json` is lost once, so they pick their dates again.
+
+### 3. Check code that reads the search from the session [#_3-check-code-that-reads-the-search-from-the-session-v6-7-0]
+
+Resrv now keeps the visitor's search, extras and options in the session as plain arrays, under the same keys:
+
+| Key | Holds |
+| --- | --- |
+| `resrv-search` | `['dates' => ['date_start' => ..., 'date_end' => ...], 'quantity' => 1, 'rate' => null, 'customer' => [...]]` |
+| `resrv-extras` | `['entry' => entry ID, 'extras' => [extra id => ['id', 'price', 'name', 'quantity', ...]]]` |
+| `resrv-options` | `['entry' => entry ID, 'options' => [option id => ['id', 'value', 'price', 'optionName', 'valueName']]]` |
+
+`entry` is the default-site ID of the entry the add-ons were picked for. Before, each key held a Livewire form object. Code that reads it as an object, like `session('resrv-search')->customer` or `session('resrv-extras')->extras`, needs a change. The simplest is to read them through `Reach\StatamicResrv\Support\BookingSession`, which also accepts what earlier releases stored and leaves out add-ons picked for another entry:
+
+```php
+use Reach\StatamicResrv\Support\BookingSession;
+
+$search = app(BookingSession::class)->search();            // ['dates' => ..., 'customer' => ...], or []
+$extras = app(BookingSession::class)->extras($entryId);    // [extra id => [...]]
+$options = app(BookingSession::class)->options($entryId);  // [option id => [...]]
+```
+
+Templates that pass the search to the collection tag (`resrv_search:resrv_availability="{ session:resrv-search }"`) need no change.
+
+Only the search bars (`availability-search` and `availability-control`) save the search, and the Extras and Options components save the add-ons. If you extend a search bar and declare its `$data` property again with Livewire's `#[Session('resrv-search')]` attribute, use Resrv's `#[SessionForm('resrv-search')]` attribute instead (`Reach\StatamicResrv\Livewire\Attributes\SessionForm`), so the key keeps the array form. If you extend a results component and added `#[Session(...)]` to its `$data`, `$enabledExtras` or `$enabledOptions`, remove it.
+
+### What changes for existing sites
+
+- The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.
+- Results, lists and collections no longer save the search. A rate a results page picks or corrects for its entry doesn't carry over to the next page, which starts from the visitor's own search.
+- Extras and options picked for one entry no longer show up on another entry's page, and they're cleared once the visitor completes a booking.
+
+### Checklist [#checklist-v6-7-0]
+
+- [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
+- [ ] A search of your code and templates for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
