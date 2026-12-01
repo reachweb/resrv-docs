@@ -791,6 +791,10 @@ The language file (`--tag=resrv-language`) has eight new keys in `frontend.php`.
 
 If you published the views and use the calendar of one rate across several entries, copy the `buildDateMetadata()` function and the `.rc-day--booked` style from the package's `livewire/components/availability-dates.blade.php` into yours. Without them, booked days look like days the rate isn't offered on.
 
+### 5. Check code that matches on AddonBlocker [#_5-check-code-that-matches-on-addonblocker-v6-7-0]
+
+`Reach\StatamicResrv\Enums\AddonBlocker` has a new case, `ExtraHiddenForRate`, for an extra a [rate condition](/extras#conditions-on-rates) hides on the booked rate. If your own code words the blockers from `AddonQuote::price()` with a `match` and no `default` arm, add the new case, or it throws `UnhandledMatchError` once you add a rate condition.
+
 ### What changes for existing sites
 
 - The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.
@@ -802,4 +806,5 @@ If you published the views and use the calendar of one rate across several entri
 - [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table` as ran.
 
 - [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
+- [ ] A search of your code for `AddonBlocker::` finds no `match` without the `ExtraHiddenForRate` case or a `default` arm.
 - [ ] A search of your code and templates for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
