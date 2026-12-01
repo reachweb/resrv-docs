@@ -7,10 +7,11 @@ sidebar:
 ## v6.7.0 [#v6-7-0]
 #### Not released yet
 
-This release works with Laravel 13's default session and cache settings and lets a shared rate take stock from several base rates. It has one migration, which adds a table, and no breaking changes for sites that don't read Resrv's session values themselves. Read [Upgrading to v6.7.0](/upgrading#upgrading-to-v6-7-0) first.
+This release works with Laravel 13's default session and cache settings, lets a shared rate take stock from several base rates, and books one rate across several entries. It has one migration, which adds a table, and no breaking changes for sites that don't read Resrv's session values themselves. Read [Upgrading to v6.7.0](/upgrading#upgrading-to-v6-7-0) first.
 
 ### New features
 - **Shared rates across several base rates:** a shared rate can now take stock from more than one base rate, so each base rate works as a time block. A full-day boat trip takes the morning and the afternoon blocks, a half day takes one, and a date is available only while every block the rate takes has stock. Booking takes stock from every block in one transaction, and expiry, cancellation and refunds give it back to each. Pick the blocks in the rate's new **Also takes stock from** field. See [Several base rates (time blocks)](/rates#several-base-rates-time-blocks).
+- **One rate across several entries:** the new [`availability-rate-results`](/availability-rate-results) component lists every entry for one rate, with its price and whether it's available, booked or not offered. The visitor picks an entry and books it with the rate through the normal checkout. The server refuses an entry that wasn't listed, that the rate doesn't apply to, or that isn't available.
 
 ### Improvements
 - **Unpublished base rates:** a base rate can stay unpublished, which the docs used to forbid. It isn't offered itself, while the rates built on it keep reading its stock and prices, and it stays editable in the Availability calendar.

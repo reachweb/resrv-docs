@@ -785,6 +785,10 @@ Templates that pass the search to the collection tag (`resrv_search:resrv_availa
 
 Only the search bars (`availability-search` and `availability-control`) save the search, and the Extras and Options components save the add-ons. If you extend a search bar and declare its `$data` property again with Livewire's `#[Session('resrv-search')]` attribute, use Resrv's `#[SessionForm('resrv-search')]` attribute instead (`Reach\StatamicResrv\Livewire\Attributes\SessionForm`), so the key keeps the array form. If you extend a results component and added `#[Session(...)]` to its `$data`, `$enabledExtras` or `$enabledOptions`, remove it.
 
+### 4. Merge your translations [#_4-merge-your-translations-v6-7-0]
+
+The language file (`--tag=resrv-language`) has seven new keys in `frontend.php` for the [`availability-rate-results`](/availability-rate-results#translations) component: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. If you use the component, add them to every locale you've published. Missing keys fall back to English.
+
 ### What changes for existing sites
 
 - The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.

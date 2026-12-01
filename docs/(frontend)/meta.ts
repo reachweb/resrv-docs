@@ -7,6 +7,7 @@ export default defineMeta({
     "frontend-setup",
     "search",
     "availability-results",
+    "availability-rate-results",
     "availability-list",
     "cart-booking",
     "checkout",

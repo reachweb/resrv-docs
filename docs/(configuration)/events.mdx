@@ -154,7 +154,8 @@ document.addEventListener('livewire:init', () => {
 | Event | Sent when | Data |
 | --- | --- | --- |
 | `availability-search-updated` | The visitor searches, or clears their dates. | The search: `dates`, `quantity`, `rate` and `customer`. |
-| `availability-results-updated` | The results are redrawn. | |
+| `availability-results-updated` | The results are redrawn. | The rate the results book, as `rateId`, when there is one. |
+| `availability-entry-selected` | The visitor chooses an entry in [`availability-rate-results`](/availability-rate-results). | `entryId` and `rateId`. |
 | `coupon-applied` | A coupon is added at checkout. | The coupon code. |
 | `coupon-removed` | A coupon is removed at checkout. | The coupon code. |
 
