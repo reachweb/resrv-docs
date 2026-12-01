@@ -178,6 +178,19 @@ Non-refundable rates always take **full payment at checkout**, whatever your dep
 
 The policy is **saved on the reservation at booking time**, so later changes to the rate or the global settings don't affect existing bookings. When a booking spans several rates, Resrv uses the strictest policy. If any part is non-refundable, the whole booking is.
 
+## Titles and descriptions per site [#titles-and-descriptions-per-site]
+
+On a [multisite](https://statamic.dev/multi-site), the rate panel has a **Translations** section with a title and a description for each site other than the default. **Title** and **Description** in the **General** section are the default site's. A field you leave empty uses the default site's value. Added in v6.7.0.
+
+| Where | Shown in |
+| --- | --- |
+| The rate selector, the availability results, the collection and cart labels, the checkout, the reservation status page and the payment page | The visitor's site. |
+| Emails and the Control Panel reservation view | The site the reservation was booked on. |
+
+A reservation keeps the site the visitor booked on. Reservations made before v6.7.0, and those created in the Control Panel, have no site and show the default site's title.
+
+In your own templates, `$rate->titleFor()` and `$rate->descriptionFor()` return the value on the current site, or on the site you pass, such as `$rate->titleFor('el')`. `$reservation->getRateLabel()` returns the reservation's rate title on the reservation's site, or on the site you pass.
+
 ## Published flag & ordering [#published-flag-ordering]
 
 Turn off **Published** in the **Settings** section to hide a rate on the frontend while you prepare it.

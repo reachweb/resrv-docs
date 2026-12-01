@@ -12,7 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
-9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): one migration, Laravel 13's default session and cache settings, and the session values your own code reads.
+9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): two migrations, Laravel 13's default session and cache settings, and the session values your own code reads.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -746,16 +746,18 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 
 ## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
 
-v6.7.0 works with Laravel 13's default session and cache settings and lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks). It has one migration, which only adds a table, so nothing in it is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
+v6.7.0 works with Laravel 13's default session and cache settings, lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks) and gives rates [a title and description per site](/rates#titles-and-descriptions-per-site). It has two migrations, which only add a table and two columns, so nothing in them is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
 
-### 1. Update the package and run the migration [#_1-update-the-package-and-run-the-migration-v6-7-0]
+### 1. Update the package and run the migrations [#_1-update-the-package-and-run-the-migration-v6-7-0]
 
 ```bash
 composer update reachweb/statamic-resrv
 php artisan migrate
 ```
 
-The migration adds the `resrv_rate_base_rates` table, which holds the extra base rates a shared rate takes stock from. Existing rates keep their single base rate and behave as before.
+The first migration adds the `resrv_rate_base_rates` table, which holds the extra base rates a shared rate takes stock from. Existing rates keep their single base rate and behave as before.
+
+The second adds a nullable `translations` column to `resrv_rates`, for each site's title and description, and a nullable `site` column to `resrv_reservations`, for the site a reservation was booked on. Existing rates and reservations show the default site's title, as before.
 
 ### 2. Optional: use Laravel 13's defaults again [#_2-optional-use-laravel-13-s-defaults-again-v6-7-0]
 
@@ -795,6 +797,12 @@ If you published the views and use the calendar of one rate across several entri
 
 `Reach\StatamicResrv\Enums\AddonBlocker` has a new case, `ExtraHiddenForRate`, for an extra a [rate condition](/extras#conditions-on-rates) hides on the booked rate. If your own code words the blockers from `AddonQuote::price()` with a `match` and no `default` arm, add the new case, or it throws `UnhandledMatchError` once you add a rate condition.
 
+### 6. Check models that override getRateLabel() [#_6-check-models-that-override-getratelabel-v6-7-0]
+
+`Reservation::getRateLabel()` and `ChildReservation::getRateLabel()` now take an optional site: `getRateLabel(?string $site = null)`. If you extend either model and override the method, add the parameter, or PHP stops with a "must be compatible" error.
+
+If you published the frontend views, `checkout-reservation-details`, `reservation-status` and `reservation-payment` show the rate's title on the site the reservation was booked on. That is the visitor's site unless they switch language after booking. To follow the visitor's site, as the package's views do, pass it: `$reservation->getRateLabel(\Statamic\Facades\Site::current()->handle())`, and `$reservation->rate->titleFor()` in `reservation-payment`.
+
 ### What changes for existing sites
 
 - The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.
@@ -803,7 +811,7 @@ If you published the views and use the calendar of one rate across several entri
 
 ### Checklist [#checklist-v6-7-0]
 
-- [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table` as ran.
+- [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table` and `2026_12_01_000001_add_translations_to_resrv_rates_and_site_to_resrv_reservations` as ran.
 
 - [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
 - [ ] A search of your code for `AddonBlocker::` finds no `match` without the `ExtraHiddenForRate` case or a `default` arm.
