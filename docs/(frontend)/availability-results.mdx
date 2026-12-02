@@ -25,8 +25,8 @@ When the visitor presses **Book now**, Resrv creates a pending reservation and t
 | `rates` | `false` | Shows [rate](/rates) labels. |
 | `rateSorting` | `order` | The order of the rates: `order` (as set in Rates) or `price` (cheapest first). |
 | `overrideRates` | `[]` | Your own `rate_id => label` map for the rate labels. |
-| `showExtras` | `false` | Shows the entry's [extras](/extras): `true` for all, or an array of extra IDs. |
-| `showOptions` | `false` | Shows the entry's [options](/options): `true` for all, or an array of option IDs. |
+| `showExtras` | `false` | Shows the entry's [extras](/extras): `true` for all, or the IDs of the extras to show, joined with `\|`, like `showExtras="3\|7"`. |
+| `showOptions` | `false` | Shows the entry's [options](/options): `true` for all, or the IDs of the options to show, joined with `\|`, like `showOptions="3\|7"`. |
 | `extraDays` | `0` | Also checks the same stay moved up to this many days earlier and later, to suggest nearby dates. |
 | `extraDaysOffset` | `0` | Spaces those dates out. With `1`, they move by 2, 4, 6 days instead of 1, 2, 3. |
 | `view` | `availability-results` | A custom view in `resources/views/vendor/statamic-resrv/livewire`. |
@@ -36,8 +36,8 @@ When the visitor presses **Book now**, Resrv creates a pending reservation and t
 If the entry has more than one [rate](/rates), turn on `rates` in both components. When the visitor searches any rate, each available rate gets its own row, price and **Book now** button:
 
 ```antlers
-{{ livewire:availability-search :rates="true" :any-rate="true" }}
-{{ livewire:availability-results :entry="id" :rates="true" rateSorting="price" }}
+{{ livewire:availability-search rates="true" anyRate="true" }}
+{{ livewire:availability-results :entry="id" rates="true" rateSorting="price" }}
 ```
 
 Rates with a cancellation policy show a label:
