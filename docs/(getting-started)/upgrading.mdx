@@ -791,26 +791,28 @@ So a rate that a results page dropped, or selected because the entry has only on
 
 ### 4. Update component subclasses [#_4-update-component-subclasses-v6-7-0]
 
-Before, the availability, Extras and Options components each saved their copy of the search or the add-ons to the session with the `#[SessionForm]` attribute, on every request. Skip this step if you don't extend Resrv's Livewire components.
+Before, the availability, Extras and Options components each saved their copy of the search or the add-ons to the session with Livewire's `#[Session]` attribute, on every request. Skip this step if you don't extend Resrv's Livewire components.
 
 - **Search components:** a subclass of `AvailabilitySearch` or `AvailabilityControl` that redeclares `$data` must keep `#[SessionForm('resrv-search')]` on it, or it stops saving the search.
 - **Everything else:** a subclass of `AvailabilityResults`, `AvailabilityMultiResults`, `AvailabilityList`, `AvailabilityCollection`, `Extras` or `Options` that redeclares `$data`, `$enabledExtras`, `$enabledOptions` or `$selections` with `#[SessionForm]` or `#[Session]` must drop the attribute. Left in place, it saves that component's copy over the owner's, which brings back stale add-on prices and selections lost on a page load.
 - **`Extras` and `Options`** save their selection in `dehydrate()`. A subclass that defines its own `dehydrate()` must call `parent::dehydrate()`.
-- **`Extras` and `Options`** no longer listen to `availability-search-updated`. They take the search from the `availability-results-updated` event `availability-results` sends, in `updateEffectiveRate($rateId, $search)`. Move code that reacted to a new search in `updateOnChange()` there; `updateOnChange()` now only handles `extras-coupon-changed`.
-- **Removed methods:** `AvailabilityResults::repriceEnabledAddons()`, since Checkout re-prices the add-ons against the reservation, and `AvailabilityMultiResults::markCartOwner()` and `forgetCartOwner()`. Use `BookingSession::putCart()` and `forgetCart()` to change the cart.
+- **`Extras` and `Options`** no longer listen to `availability-search-updated`. They take the search from the `availability-results-updated` event that `availability-results` sends, in `updateEffectiveRate($rateId = null, $search = null, $entryId = null)`, and ignore the event when it's for another entry. Move code that reacted to a new search in `updateOnChange()` to `updateEffectiveRate()`: `Extras::updateOnChange()` now only handles `extras-coupon-changed`, and `Options::updateOnChange()` is gone.
+- **Changed signature:** a subclass that overrides `updateEffectiveRate($rateId = null)`, as v6.6.0 declared it, must add the `$search = null` and `$entryId = null` parameters and pass them to `parent::updateEffectiveRate()`. Otherwise PHP stops with a fatal error when it loads the class.
+- **Removed methods:** `AvailabilityResults::repriceEnabledAddons()`, since Checkout re-prices the add-ons against the reservation, `Options::updateOnChange()`, and `AvailabilityMultiResults::markCartOwner()` and `forgetCartOwner()`. Use `BookingSession::putCart()` and `forgetCart()` to change the cart. `AvailabilityMultiResults::CART_OWNER_SESSION_KEY` still works but is deprecated; use `BookingSession::CART_OWNER`.
 
 ### What changes for existing sites [#what-changes-v6-7-0]
 
-- Add-ons picked next to the results stay selected when the visitor reloads the page, and when a results page for the same entry shows no extras (dates without availability, the all-rates listing, or `showExtras` turned off). The checkout books them at the booked rate's prices.
+- Add-ons picked next to the results stay selected when the visitor reloads the page, and when a results page for the same entry shows no extras (dates without availability, the all-rates listing, or `showExtras` turned off). The checkout books them at the booked rate's prices, and the checkout complete page clears them once the booking is placed.
 - Add-ons belong to the entry they were picked for. Another entry's results page, cart and checkout start without them.
 - A rate that a results page dropped or selected for the visitor no longer carries over to the next page.
 - Extras and options next to the results re-price once the results have loaded, one request later than before.
-- `availability-results-updated` from `availability-results` carries `search` next to `rateId` (see [Browser events](/events#browser-events)). Other components still send it without data.
+- `availability-results-updated` from `availability-results` carries `entryId` and `search` next to `rateId` (see [Browser events](/events#browser-events)). Other components still send it without data.
 
 ### Checklist [#checklist-v6-7-0]
 
 - [ ] A search of your custom code for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
 - [ ] If you switched back to Laravel 13's defaults (`'serialization' => 'json'` and `'serializable_classes' => false`), a test booking with extras or options reaches checkout.
 - [ ] In your component subclasses, `#[SessionForm` appears only on `$data` in subclasses of `AvailabilitySearch` and `AvailabilityControl`, and `#[Session('resrv-` appears nowhere.
+- [ ] Subclasses of `Extras` or `Options` that override `updateEffectiveRate()` declare `$search` and `$entryId`, and none overrides `Options::updateOnChange()`.
 - [ ] A test search, results and checkout path works: pick an extra next to the results, reload the page, and book. The extra is still selected, and the checkout lists it.
 - [ ] Pages that read `{ session:resrv-search }` after a results page show the rate you expect.

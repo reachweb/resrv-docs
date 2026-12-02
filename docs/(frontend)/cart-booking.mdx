@@ -89,7 +89,7 @@ The cart is stored in the session and belongs to one Entry. It uses these sessio
 - `resrv-multi-cart-entry`: the Entry that owns the cart. The component saves the cart and its owner together, as soon as the visitor changes the cart.
 - `resrv-extras` and `resrv-options`: the extras and options picked in the cart panel, with the Entry they were picked for.
 
-If a visitor opens a different Entry's page, the component starts an empty cart without extras or options. Removing the last line or clearing the cart also clears the extras and options. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation.
+If a visitor opens a different Entry's page, the component starts an empty cart without extras or options. Removing the last line or clearing the cart also clears the extras and options. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation. The checkout complete page clears them once the booking is placed.
 
 ## Customizing
 
