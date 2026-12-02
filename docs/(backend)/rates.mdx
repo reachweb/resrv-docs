@@ -126,7 +126,7 @@ A few things to keep in mind:
 :::tip[ADD-ONS SHOWN NEXT TO THE RESULTS]
 When Extras or Options are shown next to the availability results and the search has no rate (rates disabled, the default), they're priced against the rate the results will book. The results component passes it to them as `effectiveRateId` and with the `availability-results-updated` event, together with the search it used, so selections are re-priced when the search or rate changes.
 
-If you've customised `availability-results.blade.php`, pass `:effectiveRateId="$this->effectiveRateId()"` and `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`. Without `effectiveRateId`, the prices correct themselves right after the page loads. Without `resultsId`, they follow every results component for the entry on the page, such as a nearby-dates list, and can price with its rate.
+If you've published or customised `availability-results.blade.php`, or set your own results view with `view`, pass `:effectiveRateId="$this->effectiveRateId()"` and `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`. Without `effectiveRateId`, the prices correct themselves right after the page loads. Without `resultsId`, they follow every results component for the entry on the page, such as a nearby-dates list, and can price with its rate.
 
 With rates enabled and several rates on offer, add-ons can't be priced until a rate is picked, so the stock results view only shows them after that.
 :::

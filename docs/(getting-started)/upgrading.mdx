@@ -802,7 +802,7 @@ Before, the availability, Extras and Options components each saved their copy of
 
 ### 5. Update a customised results view [#_5-update-a-customised-results-view-v6-7-0]
 
-Skip this step if you haven't published or customised `availability-results.blade.php`. If you have, pass `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`:
+Skip this step if you haven't published or customised `availability-results.blade.php` and don't set your own results view with `view`. Otherwise, pass `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>` in each of those views:
 
 ```blade
 <livewire:extras
@@ -830,6 +830,6 @@ It tells them which results component rendered them. Without it, they follow eve
 - [ ] If you switched back to Laravel 13's defaults (`'serialization' => 'json'` and `'serializable_classes' => false`), a test booking with extras or options reaches checkout.
 - [ ] In your component subclasses, `#[SessionForm` appears only on `$data` in subclasses of `AvailabilitySearch` and `AvailabilityControl`, and `#[Session('resrv-` appears nowhere.
 - [ ] Subclasses of `Extras` or `Options` that override `updateEffectiveRate()` declare `$search`, `$entryId` and `$resultsId`, and none overrides `Options::updateOnChange()`.
-- [ ] A customised `availability-results.blade.php` passes `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`.
+- [ ] A published or customised `availability-results.blade.php`, and any results view you set with `view`, passes `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`.
 - [ ] A test search, results and checkout path works: pick an extra next to the results, reload the page, and book. The extra is still selected, and the checkout lists it.
 - [ ] Pages that read `{ session:resrv-search }` after a results page show the rate you expect.
