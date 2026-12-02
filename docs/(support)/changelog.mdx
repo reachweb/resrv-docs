@@ -18,6 +18,7 @@ This release makes Resrv work with Laravel 13's default session and cache settin
 ### Bug fixes
 - **Add-ons lost on a page load:** extras and options picked next to the results were cleared when the visitor reloaded the page, or when a results page for the same entry showed no extras (dates without availability, the all-rates listing, or `showExtras` turned off). They now stay selected until the booking is placed.
 - **Add-ons kept after clearing the cart:** extras and options picked in an `availability-multi-results` cart came back selected after the visitor cleared the cart or removed its last line, and the next cart booked them. They're now cleared with the cart.
+- **Negative guest counts:** an extra priced [relative to a checkout form item](/extras), such as 10 per adult, multiplied its price by any number in the request. A forged search with `-5` adults priced it at -50 and lowered the booking's total by that much. A negative value now counts as missing: the results price the extra at one unit, and the checkout shows an error for that extra.
 
 ## v6.6.0 [#v6-6-0]
 #### Release date: 21st November 2026
