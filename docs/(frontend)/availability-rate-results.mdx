@@ -17,7 +17,7 @@ Put it on the page with an [`availability-search`](/availability-search-componen
 {{ livewire:availability-rate-results rate="full-day" :entries="boats" showExtras="true" }}
 ```
 
-`rate` takes the rate's ID or its slug. `entries` takes an Entries field, such as `boats` above, so a cruise entry can list the boats that sail it. It also takes entry IDs, as an array or a comma-separated list. Leave `entries` out to list every published entry the rate applies to, in title order.
+`rate` takes the rate's ID or its slug. `entries` takes an Entries field, such as `boats` above, so a cruise entry can list the boats that sail it. It also takes entry IDs, as an array or a comma-separated list. Leave `entries` out to list every entry the rate applies to, in title order. Either way, only the entries published and public on the visitor's site are listed: an entry's localization there, or the entry itself when it has none.
 
 The rate's [restrictions](/rates#restrictions) apply as usual. Set the rate's **Date range** to the season the cruise runs.
 
@@ -47,7 +47,7 @@ Choosing another entry clears the extras and options picked for the first one, b
 
 The server checks every choice:
 
-- Only an entry the search found available with the rate can be chosen. An entry outside `entries`, one the rate doesn't apply to, or one that's booked is refused with an error.
+- Only an entry the search found available with the rate can be chosen. An entry outside `entries`, one the rate doesn't apply to, one that's unpublished or private on the visitor's site, or one that's booked is refused with an error. **Book now** refuses it too if it was unpublished after the visitor chose it.
 - The rate, the list of entries, the rows and the chosen entry can't be changed from the browser.
 - **Book now** books the component's rate, whatever rate the search carries.
 - If the entry was booked or its price changed since the search, **Book now** shows an error and creates nothing.

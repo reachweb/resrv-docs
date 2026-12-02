@@ -64,7 +64,7 @@ On a page about a rate rather than an entry, such as a cruise sailed by several 
 | Every entry that has a price is taken, or the rate's **Max available** is reached | **Booked**, greyed out. |
 | No entry offers the rate: no price, outside the rate's date range or booking lead time, or the rate doesn't apply to it | Greyed out and struck through, like any unavailable day. |
 
-Only the entries in `entries` that the rate applies to count. For a rate that [takes stock from several base rates](/rates#several-base-rates-time-blocks), an entry can take the rate only on days every block has stock. Pair it with the [`availability-rate-results`](/availability-rate-results) component, which lists the entries for the date the visitor picks.
+Only the entries in `entries` that the rate applies to and that are enabled in Resrv count. Each day's `available` count adds up their free units, up to what the rate's **Max available** still allows that day across all entries. For a rate that [takes stock from several base rates](/rates#several-base-rates-time-blocks), an entry can take the rate only on days every block has stock. Pair it with the [`availability-rate-results`](/availability-rate-results) component, which lists the entries for the date the visitor picks.
 
 ## Error handling
 
