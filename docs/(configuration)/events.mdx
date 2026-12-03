@@ -154,8 +154,9 @@ document.addEventListener('livewire:init', () => {
 | Event | Sent when | Data |
 | --- | --- | --- |
 | `availability-search-updated` | The visitor searches, or clears their dates. | The search: `dates`, `quantity`, `rate` and `customer`. |
-| `availability-results-updated` | The results are redrawn. | |
+| `availability-results-updated` | The results are redrawn. | From `availability-results` and [`availability-rate-results`](/availability-rate-results): `entryId`, the entry the results are for (its id on the default site; the chosen entry, if any, in `availability-rate-results`), `resultsId`, the Livewire id of the results component, `rateId`, the rate the results book (empty without a bookable result), and `search`, the search the results used, with a rate the entry doesn't offer dropped. Other components send no data. |
+| `availability-entry-selected` | The visitor chooses an entry in [`availability-rate-results`](/availability-rate-results). | `entryId` and `rateId`. |
 | `coupon-applied` | A coupon is added at checkout. | The coupon code. |
 | `coupon-removed` | A coupon is removed at checkout. | The coupon code. |
 
-The data arrives as a list, so take the first item, as in `([search])` above.
+The data arrives as a list, so take the first item, as in `([search])` above. `availability-results-updated` from `availability-results` sends named values, which arrive as one object: `({ entryId, resultsId, rateId, search }) => { ... }`.

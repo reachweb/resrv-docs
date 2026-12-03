@@ -64,6 +64,20 @@ Required extras display on the frontend as enabled and cannot be disabled by the
 
 When you [create a reservation in the Control Panel](/manual-reservations#creating-a-reservation), extras that a condition makes required are marked **Required** with the reason, for example "Required for these dates." You can't create the reservation until you add them.
 
+### Conditions on rates [#conditions-on-rates]
+
+The **Rate is one of** condition ties an Extra to some [rates](/rates), such as snorkel gear offered only on the full-day cruise. Pick one or more rates, from any collection, under **Rates**. Added in v6.7.0.
+
+| Operation | With the visitor's rate in the list | With any other rate |
+| --- | --- | --- |
+| **Show when** | Listed and charged. | Not listed, and refused if sent anyway. |
+| **Hide when** | Not listed, and refused if sent anyway. | Listed and charged. |
+| **Required** | Required. | Optional. |
+
+The rate is the one the visitor books: the rate picked in the search, or the rate the results settled on when the search has no rate selector. On the checkout, it's the reservation's rate.
+
+Unlike the other conditions, a rate condition is enforced on the server. Checkout refuses an Extra its rate conditions hide with "The extra ":name" is not available for this rate.", whatever the browser sends, and charges nothing for it. A reservation created in the Control Panel refuses it too. For a [cart](/cart-booking) with stays on several rates, the Extra is charged only for the stays whose rate offers it, and refused when none does.
+
 ## Extras or Options?
 
 Extras and [Options](/options) are very similar, to the point that it can be a bit confusing. Let's try to clarify this.

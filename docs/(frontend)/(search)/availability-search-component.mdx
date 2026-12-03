@@ -11,6 +11,7 @@ The `availability-search` component is the search form visitors use to pick thei
 | You want | Use |
 | --- | --- |
 | Availability of **one** entry on its page | [`availability-results`](/availability-results) |
+| **One rate across several entries**, where the visitor picks the entry | [`availability-rate-results`](/availability-rate-results) |
 | **Upcoming available dates** for one entry | [`availability-list`](/availability-list) |
 | A **cart** of several rates or dates for one entry | [`availability-multi-results`](/cart-booking) |
 | **Many entries** of a collection, live, no extra package | [`availability-collection`](/availability-search-multiple#the-availability-collection-component) |
@@ -23,7 +24,7 @@ The `availability-search` component is the search form visitors use to pick thei
 {{ livewire:availability-search calendar="range" }}
 ```
 
-Resrv saves each search in the visitor's session, so it carries over to other pages. A saved rate that doesn't apply to the current entry is dropped, and when there's only one rate, it's selected for the visitor.
+Resrv saves each search in the visitor's session, so it carries over to other pages. A saved rate that doesn't apply to the current entry is dropped, and when there's only one rate, it's selected for the visitor. Only the search saves the visitor's choices: results, lists and collections make these changes for their own page and leave the saved search as the visitor set it. The one exception is picking an entry in an `availability-collection`, which saves the search with the chosen rate before it opens the entry's page.
 
 <Frame caption="The availability search, with availability-results below it.">
   ![The availability search, with availability-results below it.](/img/resrv-availability-search.webp)
@@ -39,17 +40,21 @@ A search without `enableQuantity` sets the saved quantity back to 1 when the pag
 
 ## Properties
 
+In Antlers, write booleans plain, like `rates="true"`: a bound `:rates="true"` looks up a variable named `true` and passes `null` (Blade's `<livewire:...>` tag is the opposite, so bind them there).
+
 | Property | Default | Description |
 | --- | --- | --- |
 | `calendar` | `single` | `single` picks one date, `range` picks a date range. |
 | `live` | `true` | Updates the results as the visitor changes their search. Set it to `false` to search only when they press **Search**. |
 | `redirectTo` | | With `live` off, the URL to send visitors to when they press **Search**. Without it, the results on the same page update. |
-| `rates` | `false` | Shows the [rate](/rates) selector. Pass `:rates="true"`. |
-| `anyRate` | `false` | For [multiple entries](/availability-search-multiple): with no rate selected, searches every rate and shows the cheapest. It also allows searching without dates. Pass `:any-rate="true"`. |
+| `rates` | `false` | Shows the [rate](/rates) selector. Pass `rates="true"`. |
+| `anyRate` | `false` | For [multiple entries](/availability-search-multiple): with no rate selected, searches every rate and shows the cheapest. It also allows searching without dates. Pass `anyRate="true"`. |
 | `enableQuantity` | `false` | Adds a quantity picker, so visitors can book more than one at once. Without it, the search [sets the quantity back to 1](#the-quantity-on-other-pages). Turn it on for any search whose view sets `data.quantity` itself, like the [Guests component](/guests#binding-to-the-quantity). |
 | `overrideRates` | `[]` | Your own `rate_id => label` map for the rate selector. |
-| `showAvailabilityOnCalendar` | `false` | Shows availability and prices on the calendar. Only for a [single entry](/availability-search-single#display-availability-in-the-calendar), and needs `entry`. |
+| `showAvailabilityOnCalendar` | `false` | Shows availability and prices on the calendar. Needs `entry` for a [single entry](/availability-search-single#display-availability-in-the-calendar), or `rate` and `entries` for [one rate across several entries](/availability-search-single#one-rate-across-several-entries). |
 | `entry` | | An entry ID, to load that entry's rates. |
+| `entries` | | With `rate` and `showAvailabilityOnCalendar`, the entries the calendar shows the rate across: an Entries field, or entry IDs as an array or a comma-separated list. Added in v6.7.0. |
+| `rate` | | With `entries`, the rate the calendar shows: its ID, or its slug in the entries' collection. Added in v6.7.0. |
 | `ratesBlueprint` | | A `collection.blueprint`, mainly for Livewire Filters. |
 | `view` | `availability-search` | A custom view in `resources/views/vendor/statamic-resrv/livewire`, for example a different search form on your home page. |
 

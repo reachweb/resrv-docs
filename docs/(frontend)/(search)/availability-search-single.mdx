@@ -15,15 +15,15 @@ So, let's say you have a cruise named "Three Islands Cruise" and you want to all
 ```antlers
 <div class="max-w-md">
     <div class="my-8">
-        {{ livewire:availability-search enableQuantity="true" :rates="true" :entry="id" }}
+        {{ livewire:availability-search enableQuantity="true" rates="true" :entry="id" }}
     </div>
     <div class="my-8">
-        {{ livewire:availability-results :entry="id" :rates="true" }}
+        {{ livewire:availability-results :entry="id" rates="true" }}
     </div>
 </div>
 ```
 
-Here, we have an AvailabilitySearch component with [rates](/rates) and quantity enabled. Passing `:entry="id"` lets the dropdown show this entry's rate labels. The results are displayed in a separate [AvailabilityResults](/availability-results) component, which also needs `:rates="true"`.
+Here, we have an AvailabilitySearch component with [rates](/rates) and quantity enabled. Passing `:entry="id"` lets the dropdown show this entry's rate labels. The results are displayed in a separate [AvailabilityResults](/availability-results) component, which also needs `rates="true"`.
 
 <Frame caption="What the above example displays with some minimal changes">
   ![What the above example displays with some minimal changes](/img/resrv-availability-search-single.webp)
@@ -46,6 +46,25 @@ Resrv takes care of the rest for you:
 :::info
 With [rates](/rates) enabled, the calendar shows availability only after the user picks a rate, because pricing and availability depend on the rate.
 :::
+
+### One rate across several entries [#one-rate-across-several-entries]
+
+On a page about a rate rather than an entry, such as a cruise sailed by several boats, pass the rate and the entries instead of `entry`. Added in v6.7.0.
+
+```antlers
+{{ livewire:availability-search showAvailabilityOnCalendar="true" rate="full-day" :entries="boats" }}
+{{ livewire:availability-rate-results rate="full-day" :entries="boats" }}
+```
+
+`rate` takes the rate's ID or its slug, and `entries` takes an Entries field, or entry IDs as an array or a comma-separated list. The calendar then shows:
+
+| Day | Shows |
+| --- | --- |
+| Any entry can take the rate | The lowest price among the entries that can. |
+| Every entry that has a price is taken, or the rate's **Max available** is reached | **Booked**, greyed out. |
+| No entry offers the rate: no price, outside the rate's date range or booking lead time, or the rate doesn't apply to it | Greyed out and struck through, like any unavailable day. |
+
+Only the entries in `entries` that the rate applies to and that are enabled in Resrv count. Each day's `available` count adds up their free units, up to what the rate's **Max available** still allows that day across all entries. For a rate that [takes stock from several base rates](/rates#several-base-rates-time-blocks), an entry can take the rate only on days every block has stock. Pair it with the [`availability-rate-results`](/availability-rate-results) component, which lists the entries for the date the visitor picks.
 
 ## Error handling
 

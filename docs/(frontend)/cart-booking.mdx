@@ -10,23 +10,23 @@ For one rate and one date range, use the [Availability Results](/availability-re
 
 ## Component basics
 
-Pair it with an [Availability Search](/availability-search-component) that uses `:rates="true"` and `:any-rate="true"`, so every rate is returned:
+Pair it with an [Availability Search](/availability-search-component) that uses `rates="true"` and `anyRate="true"`, so every rate is returned:
 
 ```antlers
-<livewire:availability-search :rates="true" :any-rate="true" />
-<livewire:availability-multi-results :entry="id" />
+{{ livewire:availability-search rates="true" anyRate="true" }}
+{{ livewire:availability-multi-results :entry="id" }}
 ```
 
 To show one per entry, loop over a collection:
 
 ```antlers
 {{ collection:excursions }}
-    <livewire:availability-search :entry="id" :rates="true" :any-rate="true" />
-    <livewire:availability-multi-results :entry="id" />
+    {{ livewire:availability-search :entry="id" rates="true" anyRate="true" }}
+    {{ livewire:availability-multi-results :entry="id" }}
 {{ /collection:excursions }}
 ```
 
-Both the `<livewire:...>` and the Antlers `{{ livewire:... }}` syntaxes work.
+In a Blade template, use the `<livewire:...>` tag instead, with bound booleans like `:rates="true"`.
 
 ## Component properties
 
@@ -34,8 +34,8 @@ Both the `<livewire:...>` and the Antlers `{{ livewire:... }}` syntaxes work.
 | -------- | ---- | ------- | ----------- |
 | entry | string | none - required | **Needs to be a Statamic Entry ID.** The Entry the cart books. |
 | rates | boolean | true | Defaults to `true` here, because the component always shows per-rate labels and prices. |
-| showExtras | boolean or string | false | Show Extras in the cart panel. Set to `true` for all extras, or a filter slug. (more information below) |
-| showOptions | boolean or string | false | Show Options in the cart panel. Set to `true` for all options, or a filter slug. (more information below) |
+| showExtras | boolean or string | false | Show Extras in the cart panel. Set to `true` for all extras, or to the IDs of the extras to show, joined with `\|`, like `showExtras="3\|7"`. (more information below) |
+| showOptions | boolean or string | false | Show Options in the cart panel. Set to `true` for all options, or to the IDs of the options to show, joined with `\|`, like `showOptions="3\|7"`. (more information below) |
 | overrideRates | array | [] | Your own `rate_id => label` map, instead of the labels from the Rate model. |
 | view | string | "availability-multi-results" | You can override the view that is used to render the component. Expects a `name.blade.php` file in the `/resources/views/vendor/statamic-resrv/livewire` folder. |
 
@@ -62,7 +62,7 @@ Visitors can change the dates in the search and add more, so one booking can cov
 As with [Availability Results](/availability-results), you can show the Entry's Extras and Options. They appear in the "Your booking" panel and are priced against every selection in the cart:
 
 ```antlers
-<livewire:availability-multi-results :entry="id" :show-extras="true" :show-options="true" />
+{{ livewire:availability-multi-results :entry="id" showExtras="true" showOptions="true" }}
 ```
 
 The selected extras and options carry over to the [Checkout](/checkout) component as usual.
@@ -82,13 +82,14 @@ This feature adds a `price` column to the `resrv_child_reservations` table. It r
 
 ## How the cart is scoped to one entry
 
-The cart is stored in the session and belongs to one Entry. It uses three session keys:
+The cart is stored in the session and belongs to one Entry. It uses these session keys:
 
-- `resrv-search`: the shared search (dates, quantity, rate).
+- `resrv-search`: the shared search (dates, quantity, rate). The search bar saves it, and the cart only reads it.
 - `resrv-multi-selections`: the cart.
-- `resrv-multi-cart-entry`: the Entry that owns the cart.
+- `resrv-multi-cart-entry`: the Entry that owns the cart. The component saves the cart and its owner together, as soon as the visitor changes the cart.
+- `resrv-extras` and `resrv-options`: the extras and options picked in the cart panel, with the Entry they were picked for.
 
-If a visitor opens a different Entry's page, the component starts an empty cart. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation.
+If a visitor opens a different Entry's page, the component starts an empty cart without extras or options. Removing the last line or clearing the cart also clears the extras and options. After checkout the cart is cleared, but the selected extras and options stay in the session so the Checkout component can copy them onto the reservation. The checkout complete page clears them once the booking is placed.
 
 ## Customizing
 

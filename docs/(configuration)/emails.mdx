@@ -188,6 +188,8 @@ They're published to `resources/views/vendor/statamic-resrv/email`. The `reserva
 - `cancelled.blade.php`: admin cancellation alert for customer cancellations and lapsed holds (`admin_cancelled`)
 - `orphaned-payment.blade.php`: admin orphaned-payment alert (`admin_orphaned_payment`)
 
+In the templates, `$reservation->getRateLabel()` and `$child->getRateLabel()` show the rate's title on the site the reservation was booked on (see [Titles and descriptions per site](/rates#titles-and-descriptions-per-site)).
+
 The `theme/` directory has the shared HTML and CSS components (layout, header, footer, message, panel, table, button, subcopy) used by every email.
 
 :::tip[CUSTOM TEMPLATES APPEAR IN THE PICKER]

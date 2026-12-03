@@ -22,7 +22,7 @@ Rates have their own **Rates** section under Resrv in the Control Panel.
 
 Pick a **collection** at the top. Only collections that use the [Resrv Availability](/availability) field are listed.
 
-Base rates are listed first, with the rates derived from them indented underneath. Drag rates to reorder them within a level. Badges show whether a rate is published, applies to "All entries" or is "Non-refundable", and how many rates derive from it.
+Base rates are listed first, with the rates derived from them indented underneath. Drag rates to reorder them within a level. Badges show whether a rate is published, applies to "All entries" or is "Non-refundable", and how many rates derive from it. A shared rate that [takes stock from several base rates](#several-base-rates-time-blocks) shows a badge such as "+ Afternoon" for each extra one.
 
 Click **Add rate** to create a rate, or a rate's title to edit it.
 
@@ -55,7 +55,9 @@ A `Fixed` amount applies **per day**, so it's multiplied by the number of nights
 You can't change the pricing type after you create a rate. To switch, delete the rate and create it again.
 :::
 
-The base rate must be in the **same collection**, **published**, and an **independent, non-shared** rate.
+The base rate must be in the **same collection** and an **independent, non-shared** rate.
+
+A base rate doesn't have to be published. An unpublished base rate is never offered on the frontend itself, but the rates built on it still read its stock and prices, and you still edit it in the Entry's [Availability calendar](/availability). Use this for a pool of stock that's only sold through other rates.
 
 ## Availability type
 
@@ -85,6 +87,33 @@ A shared rate with independent pricing keeps its own prices. You set them per da
 
 - **On**: those dates are **unavailable**.
 - **Off**: they use the **base rate's** price.
+
+## Several base rates (time blocks) [#several-base-rates-time-blocks]
+
+A shared rate can take stock from more than one base rate. Use it when an Entry is booked for parts of a day that must not overlap, such as a boat that can sail a morning trip and a sunset cruise on the same day, but never two trips at once.
+
+Treat each base rate as a **time block**:
+
+1. Create one rate per block, such as **Morning**, **Afternoon** and **Evening**, with independent pricing and availability. Turn off **Published** so the blocks aren't offered themselves.
+2. In each Entry's Availability calendar, give every block the number of units it can sell per day, usually **1**. The blocks need a row for every date a trip can run.
+3. Create each trip as a **shared** rate. Pick the first block it uses as **Base rate**, and the other blocks it spans in **Also takes stock from**.
+
+| Trip | Base rate | Also takes stock from |
+| ------------- | ------------- | ------------- |
+| Full day | Morning | Afternoon |
+| Morning half day | Morning | |
+| Afternoon cruise | Afternoon | |
+| Sunset cruise | Evening | |
+
+With these rates, a full day on a boat leaves only the sunset cruise bookable that day, a morning half day leaves the afternoon and sunset cruises bookable, and two morning trips can't both be booked.
+
+How Resrv treats a rate with several base rates:
+
+- **Availability:** a date is available only while **every** block the rate takes has at least the searched quantity left. Searches, browsing, the calendar, the results components and the cart all use this rule.
+- **Booking:** the quantity is taken from every block in one database transaction, and each block records the booking. When two checkouts race for the same block, the second fails and takes nothing.
+- **Release:** expiry, cancellation, refunds and manual reservations give the stock back to every block.
+- **Prices:** the blocks in **Also takes stock from** only add stock. The price comes from the rate's own prices (independent pricing, best with **Require price override** on) or from the **Base rate** (relative pricing).
+- **Editing:** you edit each block's stock in the Availability calendar. A block can't be deleted while a rate takes stock from it.
 
 ## Restrictions
 
@@ -124,9 +153,9 @@ A few things to keep in mind:
 - Add-on prices are stored on the reservation when it's booked, so changing the field only affects new bookings.
 
 :::tip[ADD-ONS SHOWN NEXT TO THE RESULTS]
-When Extras or Options are shown next to the availability results and the search has no rate (rates disabled, the default), they're priced against the rate the results will book. The results component passes it to them as `effectiveRateId` and with the `availability-results-updated` event, so selections are re-priced when the search or rate changes.
+When Extras or Options are shown next to the availability results and the search has no rate (rates disabled, the default), they're priced against the rate the results will book. The results component passes it to them as `effectiveRateId` and with the `availability-results-updated` event, together with the search it used, so selections are re-priced when the search or rate changes.
 
-If you've customised `availability-results.blade.php`, pass `:effectiveRateId="$this->effectiveRateId()"` to `<livewire:extras>` and `<livewire:options>` so the first render is right. Without it, the prices correct themselves right after the page loads.
+If you've published or customised `availability-results.blade.php`, or set your own results view with `view`, pass `:effectiveRateId="$this->effectiveRateId()"` and `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`. Without `effectiveRateId`, the prices correct themselves right after the page loads. Without `resultsId`, they follow every results component for the entry on the page, such as a nearby-dates list, and can price with its rate.
 
 With rates enabled and several rates on offer, add-ons can't be priced until a rate is picked, so the stock results view only shows them after that.
 :::
@@ -149,6 +178,43 @@ Non-refundable rates always take **full payment at checkout**, whatever your dep
 
 The policy is **saved on the reservation at booking time**, so later changes to the rate or the global settings don't affect existing bookings. When a booking spans several rates, Resrv uses the strictest policy. If any part is non-refundable, the whole booking is.
 
+## Titles and descriptions per site [#titles-and-descriptions-per-site]
+
+On a [multisite](https://statamic.dev/multi-site), the rate panel has a **Translations** section with a title and a description for each site other than the default. **Title** and **Description** in the **General** section are the default site's. A field you leave empty uses the default site's value. Added in v6.7.0.
+
+| Where | Shown in |
+| --- | --- |
+| The rate selector, the availability results, the collection and cart labels, the checkout, the reservation status page and the payment page | The visitor's site. |
+| Emails and the Control Panel reservation view | The site the reservation was booked on. |
+
+A reservation keeps the site the visitor booked on. Reservations made before v6.7.0, and those created in the Control Panel, have no site and show the default site's title.
+
+In your own templates, `$rate->titleFor()` and `$rate->descriptionFor()` return the value on the current site, or on the site you pass, such as `$rate->titleFor('el')`. `$reservation->getRateLabel()` returns the reservation's rate title on the reservation's site, or on the site you pass.
+
+## Link a rate to an entry [#link-a-rate-to-an-entry]
+
+A rate can point to an entry in any collection, such as the page that describes a cruise, so your templates don't have to match the rate's slug to an entry's. Pick it in the **Linked entry** field of the rate's **General** section. The field searches every collection you can view, on every site. Added in v6.7.0.
+
+Resrv saves the entry's origin, and gives you the entry on the right site:
+
+| Where | Gives you |
+| --- | --- |
+| `$rate->linkedEntry()` | The entry on the current site, or on the site you pass, such as `$rate->linkedEntry('el')`. |
+| `linked_entry_id` on each rate in the [search results](/availability-search-multiple#customizing-the-view) and in `live_availability` | The id of the entry on the visitor's site. |
+| `$reservation->getRateEntry()` | The entry on the reservation's site, or on the site you pass. A cart's stays can each have their own rate, so for a cart call it on each stay in `$reservation->childs`. |
+
+Each gives you the origin when the entry has no localization on that site, and `null` when the rate has no linked entry or the entry was deleted.
+
+For example, to link each rate in the [collection results](/availability-search-multiple) to its page:
+
+```blade
+@foreach ($row['rates'] as $rate)
+    @if ($rate['linked_entry_id'])
+        <a href="{{ \Statamic\Facades\Entry::find($rate['linked_entry_id'])?->url() }}">{{ __('About this cruise') }}</a>
+    @endif
+@endforeach
+```
+
 ## Published flag & ordering [#published-flag-ordering]
 
 Turn off **Published** in the **Settings** section to hide a rate on the frontend while you prepare it.
@@ -156,7 +222,7 @@ Turn off **Published** in the **Settings** section to hide a rate on the fronten
 Drag rates in the Rates list to set the order they appear in on the frontend rate selector.
 
 :::info[DELETING RATES]
-You can't delete a rate while it's the base for another rate or has active reservations. Remove or reassign those first.
+You can't delete a rate while it's the base for another rate, another rate takes stock from it, or it has active reservations. Remove or reassign those first.
 :::
 
 ## On the frontend
