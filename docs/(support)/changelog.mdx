@@ -7,10 +7,11 @@ sidebar:
 ## v6.7.1 [#v6-7-1]
 #### Release date: 3rd December 2026
 
-This release fixes editing price overrides on SQLite. It has one migration, which only changes data on SQLite.
+This release fixes editing price overrides on SQLite, and extras carried to a rate that hides them. It has one migration, which only changes data on SQLite.
 
 ### Bug fixes
 - **Editing a price override on SQLite:** on a shared rate with independent pricing, changing the price of a date that already had an override returned a 500 in the Control Panel. SQLite kept override dates with a time, such as `2027-06-12 00:00:00`, so the Control Panel didn't find the existing override and tried to add a second one. Overrides are now stored as plain dates, which also fixes deleting availability for a range leaving the override on its last day. The migration rewrites existing SQLite overrides to plain dates. Where an import had added a second override for a date already edited in the Control Panel, it keeps the one changed last. MySQL and PostgreSQL weren't affected.
+- **Extras carried to a rate that hides them:** an extra picked on one rate stayed selected when the visitor opened another rate for the same entry whose [rate conditions](/extras#conditions-on-rates) hide it. It wasn't listed there, so it couldn't be unticked, but it still counted in the total, and checkout refused it with an error the visitor couldn't see, so **Continue** did nothing. The results, cart and checkout now drop it from the selection. An extra the visitor asks for on a rate that hides it is still refused, and the checkout's extras and options errors now show even when that rate lists no extras or options. If you published `extras.blade.php` or `options.blade.php`, move the `@if ($errors)` block out of the `@if` around the list.
 
 ### Upgrading
 
