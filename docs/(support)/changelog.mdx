@@ -34,6 +34,12 @@ This release works with Laravel 13's default session and cache settings, gives e
 - **`resrv:reservation_from_uri` as a pair** printed the reservation's JSON and ignored its contents. It now renders the contents with the reservation's fields. Used as a variable, it still returns the reservation.
 - **Cart quantities above the maximum:** a rate quantity above **Maximum quantity** in an `availability-multi-results` cart made the page return a 500. The quantity now stops at the maximum, and a saved cart line above it is dropped.
 
+### Breaking changes
+- **Session values are arrays:** `session('resrv-search')`, `session('resrv-extras')` and `session('resrv-options')` hold arrays instead of Livewire form objects, and the add-ons name the entry they belong to. Read them with `BookingSession`. See [Upgrading to v6.7.0](/upgrading#_3-check-code-that-reads-the-search-from-the-session-v6-7-0).
+- **Component subclasses:** only subclasses of `AvailabilitySearch` and `AvailabilityControl` keep a session attribute on `$data`, and it must be `#[SessionForm('resrv-search')]`. `Extras::updateEffectiveRate()` and `Options::updateEffectiveRate()` take `$search`, `$entryId` and `$resultsId`, so a subclass that overrides the v6.6.0 signature no longer loads. `AvailabilityResults::repriceEnabledAddons()`, `AvailabilityMultiResults::markCartOwner()` and `forgetCartOwner()`, and `Options::updateOnChange()` are removed. See [Update component subclasses](/upgrading#_5-update-component-subclasses-v6-7-0).
+- **Rate labels take a site:** `Reservation::getRateLabel()` and `ChildReservation::getRateLabel()` now take an optional `?string $site`. A model that extends either and overrides `getRateLabel()` must add the parameter.
+- **New add-on blocker:** `AddonBlocker` has a new case, `ExtraHiddenForRate`. Code that matches on `AddonBlocker` without a `default` arm throws `UnhandledMatchError` for it.
+
 ## v6.6.0 [#v6-6-0]
 #### Release date: 21st November 2026
 
