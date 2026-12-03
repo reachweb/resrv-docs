@@ -40,13 +40,15 @@ A search without `enableQuantity` sets the saved quantity back to 1 when the pag
 
 ## Properties
 
+In Antlers, write booleans plain, like `rates="true"`: a bound `:rates="true"` looks up a variable named `true` and passes `null` (Blade's `<livewire:...>` tag is the opposite, so bind them there).
+
 | Property | Default | Description |
 | --- | --- | --- |
 | `calendar` | `single` | `single` picks one date, `range` picks a date range. |
 | `live` | `true` | Updates the results as the visitor changes their search. Set it to `false` to search only when they press **Search**. |
 | `redirectTo` | | With `live` off, the URL to send visitors to when they press **Search**. Without it, the results on the same page update. |
-| `rates` | `false` | Shows the [rate](/rates) selector. Pass `:rates="true"`. |
-| `anyRate` | `false` | For [multiple entries](/availability-search-multiple): with no rate selected, searches every rate and shows the cheapest. It also allows searching without dates. Pass `:any-rate="true"`. |
+| `rates` | `false` | Shows the [rate](/rates) selector. Pass `rates="true"`. |
+| `anyRate` | `false` | For [multiple entries](/availability-search-multiple): with no rate selected, searches every rate and shows the cheapest. It also allows searching without dates. Pass `anyRate="true"`. |
 | `enableQuantity` | `false` | Adds a quantity picker, so visitors can book more than one at once. Without it, the search [sets the quantity back to 1](#the-quantity-on-other-pages). Turn it on for any search whose view sets `data.quantity` itself, like the [Guests component](/guests#binding-to-the-quantity). |
 | `overrideRates` | `[]` | Your own `rate_id => label` map for the rate selector. |
 | `showAvailabilityOnCalendar` | `false` | Shows availability and prices on the calendar. Needs `entry` for a [single entry](/availability-search-single#display-availability-in-the-calendar), or `rate` and `entries` for [one rate across several entries](/availability-search-single#one-rate-across-several-entries). |

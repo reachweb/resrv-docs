@@ -23,23 +23,23 @@ The `availability-collection` component shows a card for each available entry, w
 Use it with a collection, with a list of entry IDs, or with both to show only those entries from the collection. You need at least one of the two.
 
 ```antlers
-<livewire:availability-search />
-<livewire:availability-collection collection="rooms" />
+{{ livewire:availability-search }}
+{{ livewire:availability-collection collection="rooms" }}
 
-<livewire:availability-collection :entries="['id-1', 'id-2', 'id-3']" />
+{{ livewire:availability-collection :entries="['id-1', 'id-2', 'id-3']" }}
 ```
 
 With rates, prices sorted cheapest first, and 12 entries per page:
 
 ```antlers
-<livewire:availability-search :rates="true" :any-rate="true" />
-<livewire:availability-collection
+{{ livewire:availability-search rates="true" anyRate="true" }}
+{{ livewire:availability-collection
     collection="rooms"
-    :rates="true"
-    :show-rates="true"
+    rates="true"
+    showRates="true"
     sort="price"
-    :paginate="12"
-/>
+    paginate="12"
+}}
 ```
 
 {/* Screenshot not captured yet (public/img/resrv-availability-collection.webp is missing): <Frame caption="The availability-collection component showing a grid of available entries for the searched dates."> */}
@@ -118,14 +118,14 @@ Once you [install Livewire Filters](https://livewirefilters.com/installation) (`
         blueprint="rooms.room"
         calendar="range"
         enableQuantity="true"
-        :rates="true"
+        rates="true"
     }}
 </div>
 
 {{ livewire-collection:rooms query_scope="resrv_search" resrv_search:resrv_availability="{ session:resrv-search }" }}
 ```
 
-Leave out `:rates="true"` if your entries don't use [Rates](/rates). To change how entries look, edit the Livewire Filters view at `resources/views/vendor/statamic-livewire-filters/livewire/livewire-collection.antlers.html`. See the [Livewire Filters docs](https://livewirefilters.com/overview) for the rest.
+Leave out `rates="true"` if your entries don't use [Rates](/rates). To change how entries look, edit the Livewire Filters view at `resources/views/vendor/statamic-livewire-filters/livewire/livewire-collection.antlers.html`. See the [Livewire Filters docs](https://livewirefilters.com/overview) for the rest.
 
 ### Accessing availability data
 

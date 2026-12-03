@@ -15,15 +15,15 @@ So, let's say you have a cruise named "Three Islands Cruise" and you want to all
 ```antlers
 <div class="max-w-md">
     <div class="my-8">
-        {{ livewire:availability-search enableQuantity="true" :rates="true" :entry="id" }}
+        {{ livewire:availability-search enableQuantity="true" rates="true" :entry="id" }}
     </div>
     <div class="my-8">
-        {{ livewire:availability-results :entry="id" :rates="true" }}
+        {{ livewire:availability-results :entry="id" rates="true" }}
     </div>
 </div>
 ```
 
-Here, we have an AvailabilitySearch component with [rates](/rates) and quantity enabled. Passing `:entry="id"` lets the dropdown show this entry's rate labels. The results are displayed in a separate [AvailabilityResults](/availability-results) component, which also needs `:rates="true"`.
+Here, we have an AvailabilitySearch component with [rates](/rates) and quantity enabled. Passing `:entry="id"` lets the dropdown show this entry's rate labels. The results are displayed in a separate [AvailabilityResults](/availability-results) component, which also needs `rates="true"`.
 
 <Frame caption="What the above example displays with some minimal changes">
   ![What the above example displays with some minimal changes](/img/resrv-availability-search-single.webp)

@@ -313,10 +313,10 @@ The `resetOnBoot` attribute on the [`availability-search`](/availability-search-
 
 ```blade
 {{-- Before --}}
-{{ livewire:availability-search calendar="range" :rates="true" :resetOnBoot="true" }}
+{{ livewire:availability-search calendar="range" rates="true" resetOnBoot="true" }}
 
 {{-- After --}}
-{{ livewire:availability-search calendar="range" :rates="true" }}
+{{ livewire:availability-search calendar="range" rates="true" }}
 ```
 
 You don't need it anymore. Every availability component now drops a rate from the `resrv-search` session that doesn't apply to it, and auto-selects the rate when only one is valid.
