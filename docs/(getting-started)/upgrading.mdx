@@ -12,7 +12,7 @@ Find the section that starts at your version, then work through it and every sec
 6. [Upgrading to v6.5.3](#upgrading-to-v6-5-3): one translation key, two payment views and a check for custom gateways.
 7. [Upgrading to v6.5.4](#upgrading-to-v6-5-4): a check for searches that set the quantity themselves.
 8. [Upgrading to v6.6.0](#upgrading-to-v6-6-0): two migrations, offline bookings that wait for payment, a cache store check and the PayPal add-on.
-9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): two migrations, Laravel 13's default session and cache settings, and the session values your own code reads.
+9. [Upgrading to v6.7.0](#upgrading-to-v6-7-0): three migrations, Laravel 13's default session and cache settings, the session values your own code reads, component subclasses and customised results views.
 
 Each section ends with a checklist for confirming the upgrade worked.
 
@@ -746,7 +746,7 @@ The [v6.6.0 changelog](/changelog#v6-6-0) has the details.
 
 ## Upgrading to v6.7.0 [#upgrading-to-v6-7-0]
 
-v6.7.0 works with Laravel 13's default session and cache settings, lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks), gives rates [a title and description per site](/rates#titles-and-descriptions-per-site) and [links rates to entries](/rates#link-a-rate-to-an-entry). It has three migrations, which only add a table and three columns, so nothing in them is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
+v6.7.0 works with Laravel 13's default session and cache settings, lets a shared rate [take stock from several base rates](/rates#several-base-rates-time-blocks), gives rates [a title and description per site](/rates#titles-and-descriptions-per-site) and [links rates to entries](/rates#link-a-rate-to-an-entry). It also gives each part of a visitor's booking in the session one owner: the search bars save the search, the Extras and Options components save the add-ons picked for one entry, and the cart component saves the cart. It has three migrations, which only add a table and three columns, so nothing in them is destructive. The [v6.7.0 changelog](/changelog#v6-7-0) has the details.
 
 ### 1. Update the package and run the migrations [#_1-update-the-package-and-run-the-migration-v6-7-0]
 
@@ -775,47 +775,89 @@ Resrv now keeps the visitor's search, extras and options in the session as plain
 | `resrv-extras` | `['entry' => entry ID, 'extras' => [extra id => ['id', 'price', 'name', 'quantity', ...]]]` |
 | `resrv-options` | `['entry' => entry ID, 'options' => [option id => ['id', 'value', 'price', 'optionName', 'valueName']]]` |
 
-`entry` is the default-site ID of the entry the add-ons were picked for. Before, each key held a Livewire form object. Code that reads it as an object, like `session('resrv-search')->customer` or `session('resrv-extras')->extras`, needs a change. The simplest is to read them through `Reach\StatamicResrv\Support\BookingSession`, which also accepts what earlier releases stored and leaves out add-ons picked for another entry:
+`entry` is the default-site ID of the entry the add-ons were picked for. Add-ons saved before the upgrade have no `entry` and count for any entry. Before, each key held a Livewire form object. Code that reads it as an object, like `session('resrv-search')->customer`, `session('resrv-search')->hasDates()` or `session('resrv-extras')->extras`, needs a change. Read them with array access or `data_get()`, and check `entry` before you use the add-ons, since they may belong to another entry than the one your code handles. The simplest is to read them through `Reach\StatamicResrv\Support\BookingSession`, which does these checks and also accepts what earlier releases stored:
 
 ```php
 use Reach\StatamicResrv\Support\BookingSession;
 
-$search = app(BookingSession::class)->search();            // ['dates' => ..., 'customer' => ...], or []
-$extras = app(BookingSession::class)->extras($entryId);    // [extra id => [...]]
-$options = app(BookingSession::class)->options($entryId);  // [option id => [...]]
+$session = app(BookingSession::class);
+
+$session->search();          // ['dates' => ..., 'customer' => ...], or [] without a search
+$session->extras($entryId);  // by extra id; [] if picked for another entry
+$session->options($entryId); // by option id; [] if picked for another entry
+$session->cart($entryId);    // the cart's lines; [] if another entry owns it
 ```
 
 Templates that pass the search to the collection tag (`resrv_search:resrv_availability="{ session:resrv-search }"`) need no change.
 
-Only the search bars (`availability-search` and `availability-control`) save the search, and the Extras and Options components save the add-ons. If you extend a search bar and declare its `$data` property again with Livewire's `#[Session('resrv-search')]` attribute, use Resrv's `#[SessionForm('resrv-search')]` attribute instead (`Reach\StatamicResrv\Livewire\Attributes\SessionForm`), so the key keeps the array form. If you extend a results component and added `#[Session(...)]` to its `$data`, `$enabledExtras` or `$enabledOptions`, remove it.
+### 4. Check pages that expect results to save the search [#_4-check-pages-that-expect-results-to-save-the-search-v6-7-0]
 
-### 4. Merge your translations [#_4-merge-your-translations-v6-7-0]
+Only the search components, `availability-search` and `availability-control`, save `resrv-search` now. `availability-results`, `availability-multi-results`, `availability-list` and `availability-collection` read it and adjust the rate for their own entry or listing, but they don't save their copy. The one exception is picking an entry in `availability-collection`: it saves the search with the chosen rate before it opens the entry's page.
+
+So a rate that a results page dropped, or selected because the entry has only one rate, no longer carries over to the next page. That page starts from the visitor's own search and adjusts it again. If one of your pages reads the rate from `{ session:resrv-search }` or `session('resrv-search')` after a results page, check that it still gets the rate you expect.
+
+### 5. Update component subclasses [#_5-update-component-subclasses-v6-7-0]
+
+Before, the availability, Extras and Options components each saved their copy of the search or the add-ons to the session with Livewire's `#[Session]` attribute, on every request. Skip this step if you don't extend Resrv's Livewire components.
+
+- **Search components:** a subclass of `AvailabilitySearch` or `AvailabilityControl` that redeclares `$data` must use Resrv's `#[SessionForm('resrv-search')]` attribute on it (`Reach\StatamicResrv\Livewire\Attributes\SessionForm`), not Livewire's `#[Session('resrv-search')]`, or it stops saving the search in the array form.
+- **Everything else:** a subclass of `AvailabilityResults`, `AvailabilityMultiResults`, `AvailabilityList`, `AvailabilityCollection`, `Extras` or `Options` that redeclares `$data`, `$enabledExtras`, `$enabledOptions` or `$selections` with `#[SessionForm]` or `#[Session]` must drop the attribute. Left in place, it saves that component's copy over the owner's, which brings back stale add-on prices and selections lost on a page load.
+- **`Extras` and `Options`** save their selection in `dehydrate()`. A subclass that defines its own `dehydrate()` must call `parent::dehydrate()`.
+- **`Extras` and `Options`** no longer listen to `availability-search-updated`. They take the search from the `availability-results-updated` event that `availability-results` sends, in `updateEffectiveRate($rateId = null, $search = null, $entryId = null, $resultsId = null)`, and ignore the event when it comes from another results component. Move code that reacted to a new search in `updateOnChange()` to `updateEffectiveRate()`: `Extras::updateOnChange()` now only handles `extras-coupon-changed`, and `Options::updateOnChange()` is gone.
+- **Changed signature:** a subclass that overrides `updateEffectiveRate($rateId = null)`, as v6.6.0 declared it, must add the `$search = null`, `$entryId = null` and `$resultsId = null` parameters and pass them to `parent::updateEffectiveRate()`. Otherwise PHP stops with a fatal error when it loads the class.
+- **Removed methods:** `AvailabilityResults::repriceEnabledAddons()`, since Checkout re-prices the add-ons against the reservation, `Options::updateOnChange()`, and `AvailabilityMultiResults::markCartOwner()` and `forgetCartOwner()`. Use `BookingSession::putCart()` and `forgetCart()` to change the cart. `AvailabilityMultiResults::CART_OWNER_SESSION_KEY` still works but is deprecated; use `BookingSession::CART_OWNER`. The protected `Availability::populateAvailability()` lost its second parameter, `$label`.
+
+### 6. Update a customised results view [#_6-update-a-customised-results-view-v6-7-0]
+
+Skip this step if you haven't published or customised `availability-results.blade.php` and don't set your own results view with `view`. Otherwise, pass `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>` in each of those views:
+
+```blade
+<livewire:extras
+    :data="$this->data"
+    :filter="$this->showExtras"
+    :entryId="$this->entry->id"
+    :resultsId="$this->getId()"
+    :effectiveRateId="$this->effectiveRateId()"
+/>
+```
+
+It tells them which results component rendered them. Without it, they follow every `availability-results` for their entry on the page. On a page with two, such as the main results and a nearby-dates list (`extraDays`), the extras and options next to the main results then price with the nearby list's search and rate, and show a total that differs from what the checkout charges.
+
+### 7. Merge your translations [#_7-merge-your-translations-v6-7-0]
 
 The language file (`--tag=resrv-language`) has eight new keys in `frontend.php`. Seven are for the [`availability-rate-results`](/availability-rate-results#translations) component: `entryAvailable`, `entryBooked`, `entryNotOffered`, `chooseEntry`, `entryChosen`, `entryNotAvailable` and `selectAnEntry`. `dateBooked` labels booked days on the [calendar of one rate across several entries](/availability-search-single#one-rate-across-several-entries). If you use either, add them to every locale you've published. Missing keys fall back to English.
 
 If you published the views and use the calendar of one rate across several entries, copy the `buildDateMetadata()` function and the `.rc-day--booked` style from the package's `livewire/components/availability-dates.blade.php` into yours. Without them, booked days look like days the rate isn't offered on.
 
-### 5. Check code that matches on AddonBlocker [#_5-check-code-that-matches-on-addonblocker-v6-7-0]
+### 8. Check code that matches on AddonBlocker [#_8-check-code-that-matches-on-addonblocker-v6-7-0]
 
 `Reach\StatamicResrv\Enums\AddonBlocker` has a new case, `ExtraHiddenForRate`, for an extra a [rate condition](/extras#conditions-on-rates) hides on the booked rate. If your own code words the blockers from `AddonQuote::price()` with a `match` and no `default` arm, add the new case, or it throws `UnhandledMatchError` once you add a rate condition.
 
-### 6. Check models that override getRateLabel() [#_6-check-models-that-override-getratelabel-v6-7-0]
+### 9. Check models that override getRateLabel() [#_9-check-models-that-override-getratelabel-v6-7-0]
 
 `Reservation::getRateLabel()` and `ChildReservation::getRateLabel()` now take an optional site: `getRateLabel(?string $site = null)`. If you extend either model and override the method, add the parameter, or PHP stops with a "must be compatible" error.
 
 If you published the frontend views, `checkout-reservation-details`, `reservation-status` and `reservation-payment` show the rate's title on the site the reservation was booked on. That is the visitor's site unless they switch language after booking. To follow the visitor's site, as the package's views do, pass it: `$reservation->getRateLabel(\Statamic\Facades\Site::current()->handle())`, and `$reservation->rate->titleFor()` in `reservation-payment`.
 
-### What changes for existing sites
+### What changes for existing sites [#what-changes-v6-7-0]
 
 - The `extras` and `options` lists of the Extras and Options components are no longer cached between requests. Each request that shows them reads them again.
 - Results, lists and collections no longer save the search. A rate a results page picks or corrects for its entry doesn't carry over to the next page, which starts from the visitor's own search.
+- Add-ons picked next to the results stay selected when the visitor reloads the page, and when a results page for the same entry shows no extras (dates without availability, the all-rates listing, or `showExtras` turned off). The checkout books them at the booked rate's prices.
 - Extras and options picked for one entry no longer show up on another entry's page, and they're cleared once the visitor completes a booking.
-- Each rate in the search results and in `live_availability` has a new `linked_entry_id` key, which stays `null` until you link the rate to an entry.
+- Extras and options next to the results re-price once the results have loaded, one request later than before.
+- `availability-results-updated` from `availability-results` carries `entryId`, `resultsId` and `search` next to `rateId` (see [Browser events](/events#browser-events)). Other components still send it without data.
+- Each rate in the search results and in `live_availability` has a new `linked_entry_id` key, which stays `null` until you link the rate to an entry. `rateLabel` in those rows now holds the rate's title instead of `null`.
+- `{{ resrv:reservation_from_uri }}` used as a pair now renders its contents instead of the reservation's JSON. Used as a variable, it still returns the reservation.
 
 ### Checklist [#checklist-v6-7-0]
 
 - [ ] `php artisan migrate:status` shows `2026_12_01_000000_create_resrv_rate_base_rates_table`, `2026_12_01_000001_add_translations_to_resrv_rates_and_site_to_resrv_reservations` and `2026_12_01_000002_add_linked_entry_id_to_resrv_rates_table` as ran.
-
-- [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking.
-- [ ] A search of your code for `AddonBlocker::` finds no `match` without the `ExtraHiddenForRate` case or a `default` arm.
 - [ ] A search of your code and templates for `session('resrv-search')->`, `session('resrv-extras')->` and `session('resrv-options')->` finds nothing.
+- [ ] If you switched back to Laravel 13's defaults (`'serialization' => 'json'` and `'serializable_classes' => false`), a test booking with extras or options reaches checkout.
+- [ ] In your component subclasses, `#[SessionForm` appears only on `$data` in subclasses of `AvailabilitySearch` and `AvailabilityControl`, and `#[Session('resrv-` appears nowhere.
+- [ ] Subclasses of `Extras` or `Options` that override `updateEffectiveRate()` declare `$search`, `$entryId` and `$resultsId`, and none overrides `Options::updateOnChange()`.
+- [ ] A published or customised `availability-results.blade.php`, and any results view you set with `view`, passes `:resultsId="$this->getId()"` to `<livewire:extras>` and `<livewire:options>`.
+- [ ] A search, then **Book now** with an extra and an option picked next to the results, reaches the checkout with both on the booking. Reloading the results page before booking keeps them selected.
+- [ ] Pages that read `{ session:resrv-search }` after a results page show the rate you expect.
+- [ ] A search of your code for `AddonBlocker::` finds no `match` without the `ExtraHiddenForRate` case or a `default` arm.

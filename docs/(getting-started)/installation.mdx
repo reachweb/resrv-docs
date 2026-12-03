@@ -33,6 +33,8 @@ To add Resrv to a site you already have, follow the steps below.
 
 Statamic Resrv v6 requires **PHP {{phpVersion}}**, **Laravel {{laravelVersion}}**, **Statamic {{statamicVersion}}**, and **Livewire {{livewireVersion}}**.
 
+From v6.7.0, Resrv works with Laravel 13's default session (`'serialization' => 'json'`) and cache (`'serializable_classes' => false`) settings. Older v6 releases (v6.0.0–v6.6.0) require overriding both — see [Laravel 13: session and cache settings](/upgrading#laravel-13-session-and-cache-settings).
+
 A database is required. You can use SQLite for development and for production if you expect to have a low number of concurrent users. MySQL or PostgreSQL are recommended for production in most cases.
 
 <Steps>
